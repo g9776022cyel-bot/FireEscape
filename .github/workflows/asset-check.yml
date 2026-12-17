@@ -1,0 +1,34 @@
+name: Asset integration check
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pack-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned free renderer and browser test
+        run: npm install --no-save --package-lock=false three@0.180.0 playwright@1.51.1
+      - name: Download and verify CC0 maps; package self-hosted build
+        run: python3 scripts/fetch-assets.py
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+      - name: Verify page rendering and scene interactions
+        run: node scripts/smoke-test.mjs
+      - name: Upload self-hosted build and render captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fireescape-visual-check
+          path: |
+            dist/
+            test-output/
+          if-no-files-found: warn
