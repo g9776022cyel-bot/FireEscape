@@ -15,6 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify scene layout, route reachability and smoke progression
+        run: node scripts/scene-layout-test.mjs
       - name: Install pinned free renderer and browser test
         run: npm install --no-save --package-lock=false three@0.180.0 playwright@1.51.1
       - name: Download and verify CC0 maps; package self-hosted build
