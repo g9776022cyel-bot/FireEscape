@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { checkTouchControls } from './touch-controls.mjs';
@@ -19,7 +20,25 @@ try{
   await page.locator('[data-id="'+id+'"]').click();
   await page.waitForTimeout(350);
   if(await page.locator('#pbr-view').count()!==1)throw Error('PBR fallback in '+id);
-  await page.screenshot({path:'test-output/'+id+'.png'});
+  await page.screenshot({path:'test-output/'+id+'-approach.png'});
+  // Map is a real world-space target on the side wall. Open the zoomed map with the usual interaction button.
+  await page.evaluate(()=>{px=plans[current].spawn[0];pz=plans[current].map[1];yaw=plans[current].map[2]===-Math.PI/2?Math.PI/2:-Math.PI/2;pitch=0;select();});
+  const mapButton=page.locator('#act');
+  await mapButton.waitFor({state:'visible'});
+  assert.equal(await mapButton.textContent(),'查看逃生平面圖');
+  await page.screenshot({path:'test-output/'+id+'-wall-map.png'});
+  await mapButton.click();
+  await page.locator('#map-close').waitFor({state:'visible'});
+  await page.screenshot({path:'test-output/'+id+'-map.png'});
+  const timeBefore=await page.evaluate(()=>remaining);
+  await page.waitForTimeout(300);
+  assert.ok(await page.evaluate(()=>remaining)<timeBefore,'the countdown must continue during map inspection');
+  await page.locator('#map-close').click();
+  // Capture the branched portion rather than only the spawn corridor.
+  await page.evaluate(()=>{if(current==='A01'){px=0;pz=-.5;yaw=-Math.PI/2;}else if(current==='B02'){px=0;pz=-1.5;yaw=Math.PI/2;}else{px=4;pz=-5.5;yaw=Math.PI/2;}pitch=.13;});
+  await page.waitForTimeout(300);
+  await page.screenshot({path:'test-output/'+id+'-junction.png'});
+  assert.equal(await page.locator('#pbr-view').count(),1,'PBR fallback at junction');
   await page.locator('#pause').click();await page.locator('#quit').click();
  }
  if(errors.length)throw Error(errors.join('\n'));
