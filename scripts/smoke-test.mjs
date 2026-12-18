@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
+import { checkTouchControls } from './touch-controls.mjs';
 const server=spawn('python3',['-m','http.server','8765','--bind','127.0.0.1','--directory','dist'],{stdio:'ignore'});
 let browser;
 try{
@@ -13,6 +14,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#asset-status')?.textContent.includes('9/9'),{},{timeout:90000});
  if(await page.locator('#pbr-view').count()!==1)throw Error('PBR canvas absent');
  await page.screenshot({path:'test-output/menu.png'});
+ await checkTouchControls(page);
  for(const id of ['A01','B02','B03']){
   await page.locator('[data-id="'+id+'"]').click();
   await page.waitForTimeout(350);
