@@ -111,7 +111,7 @@ function buildMap(plan,id){
   const label=({A01:'門 '+(301+i),B03:'門 '+(301+i),A02:'安全梯'})[id]||'出口';
   const side=id==='A04',sx=tx(x),sy=tz(z);
   g.fillStyle=green;g.fillRect(sx-(side?4:14),sy-(side?14:4),side?8:28,side?28:8);
-  text(label,sx,sy-(side?28:15),15,pine,'center');
+  text(label,side?sx-Math.sign(x)*31:sx,side?sy-21:tz(low(2))-16,15,pine,'center');
  }
  for(const [x,z,label] of plan.labels||[])text(label,tx(x),tz(z)+14,17,ink,'center');
  if(id==='B02'){
