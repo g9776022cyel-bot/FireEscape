@@ -94,7 +94,9 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.10,.105,.10),min(.93,fireAlpha));
  camera.position.set(px,1.65,pz);camera.rotation.set(pitch+shake,-yaw-shake,0,'YXZ');scene.fog.color.setHex(0x333631);scene.fog.density=env.haze+.021*R/100;
  for(let i=0;i<smokeSprites.length;i++){const sp=smokeSprites[i];
   if(id==='A04'){
-   const b=billow(i,t);sp.position.set(b.x,b.y,b.z);sp.scale.set(b.size*1.2,b.size,1);sp.material.color.setHex(0x151614);sp.material.opacity=b.alpha;continue;
+   const b=billow(i,t);sp.position.set(b.x,b.y,b.z);sp.scale.set(b.size*1.2,b.size,1);const gray=.013+.033*(.5+.5*Math.sin(i*1.5+t*.6));
+   sp.material.color.setRGB(gray,gray*.99,gray*.96);
+   sp.material.rotation=i*.73+Math.sin(t*.29+i)*.32;sp.material.opacity=b.alpha;continue;
   }
   const p=puffs[i%puffs.length];const q=(t*.35+i*.6180339)%1,small=id==='B03';const sz=(small?.13:.26)+q*(small?.22:.54);sp.position.set(p.x+Math.sin(i*2.37+q*2)*.14,p.y+q*(small?.22:.46),p.z+.045+q*(small?.19:.45));sp.scale.set(sz*1.65,sz,1);sp.material.opacity=(small?.54:.83)*(1-q*.68)*Math.min(1,q*9+.25);}
  display.style.filter='blur('+(V*.025)+'px)';renderer.render(scene,camera);}

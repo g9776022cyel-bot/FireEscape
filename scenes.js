@@ -61,6 +61,11 @@ function home(){
  // Recessed bathroom, porcelain basin, mirror, mixer and a striped towel.
  for(const x of [-4.18,-1.8])box(x,1.22,.29,.12,2.44,.22,oak,5,true);
  box(-2.99,2.39,.29,2.48,.12,.22,oak,5,true);
+ box(-3,2.71,.29,3,.58,.14,colors.wall,0,true);
+ box(-4.36,1.21,.29,.24,2.42,.14,colors.wall,0,true);
+ box(-1.62,1.21,.29,.24,2.42,.14,colors.wall,0,true);
+ box(-1.58,1.21,-.31,.16,2.42,1.13,colors.wall,0,true);
+ box(-1.58,2.71,-.31,.16,.58,1.13,colors.wall,0,true);
  box(-3,1.25,-.86,2.34,2.50,.12,[.51,.63,.61],6);
  box(-3.25,1.58,-.765,1.01,.96,.07,steel,2);
  box(-3.25,1.58,-.72,.96,.91,.03,[.5,.63,.68],2);
@@ -110,10 +115,10 @@ function liftLobby(){
  for(const dx of [-.77,.77])box(cx+dx,1.16,z,.10,2.32,.16,trim,2);
  box(cx,2.31,z,1.63,.075,.16,trim,2);
  for(const dx of [-.585,.585])box(cx+dx,1.13,z,.27,2.26,.105,paint,2);
- box(cx,.55,z,1.01,1.10,.105,paint,2);box(cx,2.16,z,1.01,.20,.105,paint,2);
- for(const dx of [-.46,.46])box(cx+dx,1.58,z+.06,.037,1.02,.041,rim,2);
- for(const h of [1.095,2.065])box(cx,h,z+.06,.95,.035,.041,rim,2);
- box(cx,.99,z+.1,1.25,.085,.105,steel,2);
+ box(cx,.35,z,1.01,.70,.105,paint,2);box(cx,2.16,z,1.01,.20,.105,paint,2);
+ for(const dx of [-.46,.46])box(cx+dx,1.38,z+.06,.037,1.42,.041,rim,2);
+ for(const h of [.695,2.065])box(cx,h,z+.06,.95,.035,.041,rim,2);
+ box(cx+.57,.99,z+.1,.21,.073,.105,steel,2);
  routeSign(cx,2.54,z+.09,0,'安全梯');
  walls.push({x:cx,y:1.16,z,w:1.63,h:2.32,d:.17,visible:true});
  choice(cx,1.47,z+.18,.76,'安全梯裡沒有煙，樓梯往下。','進入安全梯');
@@ -121,8 +126,9 @@ function liftLobby(){
  box(cx,1.4,-7.9,3,7,.15,[.64,.65,.6],0);
  for(const s of [-1,1])box(cx+s*1.47,1,-6.2,.1,6,3.55,[.52,.55,.53],0);
  box(cx,2.99,-6.2,3,.08,3.55,colors.ceil,6);
+ lamp(cx,-6.66,fixtures.length);
  for(let j=0;j<11;j++){
-  const y=-j*.145,z0=-4.52-j*.31;
+  const y=-j*.139,z0=-4.52-j*.31;
   box(cx,y-.09,z0,2.82,.18,.32,[.48,.51,.50],2);
   box(cx,y+.006,z0+.12,2.80,.014,.044,[.86,.76,.46],2);
   for(const s of [-1,1]){
@@ -148,5 +154,5 @@ function smokeFork(){
 function billow(i,t){
  const q=(i*.618034+t*(.105+.014*(i%4)))%1;
  return {x:badSide*(6.85-3.68*q),y:.38+(i%6)*.405+.39*q+.13*Math.sin(t*.9+i),z:Math.sin(i*1.61+t*.23)*.84,
-  size:2.45+.82*q+.21*Math.cos(i),alpha:.91*Math.min(1,8*q,9*(1-q))};
+  size:2.36+.66*q+.27*Math.cos(i),alpha:.86*Math.min(1,8*q,9*(1-q))};
 }

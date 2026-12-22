@@ -20,7 +20,11 @@ const $=id=>document.getElementById(id), canvas=$('view'), gl=canvas.getContext(
 const overlay=$('overlay');
 if(!gl){overlay.innerHTML='<div class="panel">此瀏覽器無法啟用 WebGL，請改用支援 3D 的瀏覽器。</div>';throw Error('WebGL unavailable')}
 const vert=`attribute vec3 pos;attribute vec3 normal;uniform mat4 vp;varying vec3 p,n;void main(){p=pos;n=normal;gl_Position=vp*vec4(pos,1.);}`;
-const frag=`precision mediump float;
+const frag=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
 varying vec3 p,n;uniform vec3 color,eye;uniform float kind,t,inj,smoke,layerBase,layerDensity,ambient,fixturePower;uniform vec4 lights[8];uniform sampler2D graphic;
 float hash(vec3 v){return fract(sin(dot(v,vec3(17.13,41.7,73.1)))*4375.1);}
 float noise3(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
@@ -28,9 +32,15 @@ return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash
 float lightAt(vec3 q,vec3 normal,vec3 at){vec3 l=at-q;float d=dot(l,l);return (0.25+0.75*max(0.,dot(normal,l/sqrt(max(.001,d)))))/(1.+.16*d);}
 void main(){
 if(kind>7.5&&kind<8.5){gl_FragColor=texture2D(graphic,n.xy);return;}
-if(kind>8.5){float a=(1.-smoothstep(.22,1.,length(n.xy)))*(.67+.3*noise3(p*4.+vec3(0.,t*.28,0.)));gl_FragColor=vec4(vec3(.067,.07,.07),a*color.r);return;}
+if(kind>8.5){
+ vec3 wind=vec3(t*.32,-t*.18,t*.12);
+ float cloud=.60*noise3(p*2.3+wind)+.27*noise3(p*5.8+wind)+.13*noise3(p*12.+wind*2.);
+ float a=(1.-smoothstep(.10,.84,length(n.xy)+.38*(cloud-.5)))*(.45+.54*cloud);
+ float shade=.043+cloud*.135+.032*sin(p.x*1.9+t);
+ gl_FragColor=vec4(vec3(shade,shade*.99,shade*.95),a*color.r);return;
+}
 if(kind>3.5&&kind<4.5){float rad=length(n.xy);float cloud=noise3(p*8.+vec3(t*.15,0.,0.));float a=(1.-smoothstep(.10,1.,rad))*smoothstep(.09,.65,cloud)*.68;gl_FragColor=vec4(vec3(.075,.08,.08),a);return;}
-vec3 N=normalize(n),c=color;float coarse=noise3(p*7.),fine=hash(floor(p*180.));
+vec3 N=normalize(n),c=color;float coarse=noise3(p*7.),fine=hash(mod(floor(p*180.),173.));
 if(kind<.5){c*=.94+.10*coarse+.035*fine;float dirt=(1.-smoothstep(.02,.52,p.y))*.17;c*=1.-dirt;}
 else if(kind<1.5){vec2 q=fract(p.xz/0.60);vec2 edge=min(q,1.-q);float grout=1.-smoothstep(.006,.018,min(edge.x,edge.y));float tile=hash(vec3(floor(p.xz/.60),1.));float marble=noise3(vec3(p.x*2.,p.z*3.,noise3(p*1.7)*4.));c*=.88+.13*tile+.10*marble+.035*fine;c=mix(c,c*.47,grout);}
 else if(kind<2.5){c*=.96+.08*coarse+.045*fine;}
@@ -139,7 +149,7 @@ function room(id){
   if(id==='A02'&&w.axis==='z'&&w.v===-4.5){
    corridorWall({...w,b:3.3});corridorWall({...w,a:4.7});
    box(4,2.62,-4.5,1.4,.76,.18,colors.wall,0,true);
-   box(4,.51,-4.5,1.4,1.02,.18,colors.wall,0,true);
+   box(4,.32,-4.5,1.4,.64,.18,colors.wall,0,true);
   }else corridorWall(w);
  }
  plan.lamps.forEach(([x,z],i)=>lamp(x,z,i));
@@ -311,7 +321,7 @@ function resetPrints(){
  for(const tex of printCache.values())gl.deleteTexture(tex);
  printCache.clear();posters=[];
 }
-function drawPrint(p){
+function drawPrint(p,bindOnly=false){
  let tex=printCache.get(p);
  if(!tex){
   tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -328,10 +338,10 @@ function drawPrint(p){
    p.vertices.push(p.x+(u-.5)*dx,p.y+(v-.5)*p.h,p.z+(u-.5)*dz,u,v,0);
   }
  }else gl.bindTexture(gl.TEXTURE_2D,tex);
- draw(p.vertices,colors.white,8);
+ if(!bindOnly)draw(p.vertices,colors.white,8);
 }
-function renderLegacy(t,env){let w=Math.max(1,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.5))),h=Math.max(1,Math.round(canvas.clientHeight*Math.min(devicePixelRatio,1.5)));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(.13,.15,.13,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let shake=cameraShake(t);let m=mult(perspective(1.12,w/h,.05,35),view(px,1.65,pz,yaw+shake,pitch+shake));gl.uniformMatrix4fv(U.vp,false,m);gl.uniform3f(U.eye,px,1.65,pz);gl.uniform1f(U.t,t);gl.uniform1f(U.smoke,R/100);gl.uniform1f(U.layerBase,env.layerBase);gl.uniform1f(U.layerDensity,env.layerDensity);gl.uniform1f(U.ambient,env.ambient);const lightData=new Float32Array(32);fixtures.forEach((f,i)=>lightData.set([f.x,f.y,f.z,env.powers[i]*1.45],i*4));gl.uniform4fv(U['lights[0]'],lightData);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(an,3,gl.FLOAT,false,24,12);for(let o of objects)if(o.visible){gl.uniform1f(U.fixturePower,o.lamp!==undefined?env.powers[o.lamp]:1);draw(o.verts,o.c,o.kind);}
- for(const p of posters)drawPrint(p);
+function renderLegacy(t,env){let w=Math.max(1,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.5))),h=Math.max(1,Math.round(canvas.clientHeight*Math.min(devicePixelRatio,1.5)));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(.13,.15,.13,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let shake=cameraShake(t);let m=mult(perspective(1.12,w/h,.05,35),view(px,1.65,pz,yaw+shake,pitch+shake));gl.uniformMatrix4fv(U.vp,false,m);gl.uniform3f(U.eye,px,1.65,pz);gl.uniform1f(U.t,t);gl.uniform1f(U.smoke,R/100);gl.uniform1f(U.layerBase,env.layerBase);gl.uniform1f(U.layerDensity,env.layerDensity);gl.uniform1f(U.ambient,env.ambient);const lightData=new Float32Array(32);fixtures.forEach((f,i)=>lightData.set([f.x,f.y,f.z,env.powers[i]*1.17],i*4));gl.uniform4fv(U['lights[0]'],lightData);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(an,3,gl.FLOAT,false,24,12);if(!printCache.size)drawPrint(floorMap,true);gl.enable(gl.CULL_FACE);for(let o of objects)if(o.visible){gl.uniform1f(U.fixturePower,o.lamp!==undefined?env.powers[o.lamp]:1);draw(o.verts,o.c,o.kind);}
+ gl.disable(gl.CULL_FACE);for(const p of posters)drawPrint(p);
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  if(current==='A04')for(let i=0;i<42;i++){
   const b=billow(i,t);draw(smokeQuad(b.x,b.y,b.z,b.size*1.2,b.size),[b.alpha,0,0],9);

@@ -9,7 +9,7 @@ try{
  await mkdir('test-output',{recursive:true});
  for(let i=0;i<40;i++){try{if((await fetch('http://127.0.0.1:8765/')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- const page=await browser.newPage({viewport:{width:960,height:540},hasTouch:true,isMobile:true,deviceScaleFactor:1});
+ const page=await browser.newPage({viewport:{width:704,height:396},hasTouch:true,isMobile:true,deviceScaleFactor:1});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
  const base='http://127.0.0.1:8765/';
  const fallback=process.argv.includes('--fallback');
@@ -18,7 +18,7 @@ try{
  if(!fallback)await page.waitForFunction(()=>document.querySelector('#asset-status')?.textContent.includes('9/9'),{},{timeout:90000});
  else await page.waitForFunction(()=>document.querySelector('#asset-status')?.textContent.includes('備援'));
  const renderMode=fallback?'webgl':'pbr';
- const shot=async name=>{await page.screenshot({path:'test-output/'+renderMode+'-'+name+'.png'});};
+ const shot=async name=>{console.log(name);await page.screenshot({path:'test-output/'+renderMode+'-'+name+'.png'});};
  await shot('menu');
  if(!fallback)await checkTouchControls(page);
  await page.locator('#all').click();
@@ -30,10 +30,11 @@ try{
  await page.locator('#pause').click();await page.locator('#quit').click();
  for(const id of ['A05','A01','A02','A04','B02','B03']){
   await page.locator('[data-id="'+id+'"]').click();
-  await page.waitForTimeout(200);
+  await page.waitForFunction(()=>state==='playing');
   assert.equal(await page.locator('#pbr-view').count(),fallback?0:1,'renderer mismatch in '+id);
   await shot(id+'-approach');
-  await page.evaluate(()=>{pz=floorMap.z+1.8;yaw=pitch=0;select();});
+  // Capture each pose independently. SwiftShader can spend seconds per frame on CI.
+  await page.evaluate(()=>{remaining=levels[current].time;pz=floorMap.z+1.8;yaw=pitch=0;select();});
   const mapButton=page.locator('#act');
   await mapButton.waitFor({state:'visible',timeout:5000});
   assert.equal(await mapButton.textContent(),'查看逃生平面圖');
@@ -45,6 +46,7 @@ try{
   const timeBefore=await page.evaluate(()=>remaining);
   await page.waitForFunction(t=>remaining<t,timeBefore);
   await page.locator('#map-close').click();
+  assert.equal(await page.evaluate(()=>state),'playing');
   const views={
    A05:[[-2.9,1.5,0,-.12],[2.7,1.45,0,0]],
    A02:[[5.55,.20,0,0],[4,-3.39,0,-.38]],
@@ -52,7 +54,7 @@ try{
    A01:[[0,-.5,-Math.PI/2,.1]],B02:[[0,-1.5,Math.PI/2,.1]],B03:[[4,-5.5,Math.PI/2,.1]]
   };
   for(const [i,view] of views[id].entries()){
-   await page.evaluate(v=>{[px,pz,yaw,pitch]=v;select();},view);
+   await page.evaluate(v=>{remaining=levels[current].time;[px,pz,yaw,pitch]=v;select();},view);
    await page.waitForTimeout(200);await shot(id+'-choice-'+i);
   }
   assert.equal(await page.locator('#pbr-view').count(),fallback?0:1);
