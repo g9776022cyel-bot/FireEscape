@@ -19,10 +19,12 @@ jobs:
         run: node scripts/scene-layout-test.mjs
       - name: Install pinned free renderer and browser test
         run: npm install --no-save --package-lock=false three@0.180.0 playwright@1.51.1
-      - name: Download and verify CC0 maps; package self-hosted build
-        run: python3 scripts/fetch-assets.py
       - name: Install browser
         run: npx playwright install --with-deps chromium
+      - name: Verify fallback wall graphics without any remote assets
+        run: node scripts/smoke-test.mjs --fallback
+      - name: Download and verify CC0 maps; package self-hosted build
+        run: python3 scripts/fetch-assets.py
       - name: Verify page rendering and scene interactions
         run: node scripts/smoke-test.mjs
       - name: Upload self-hosted build and render captures

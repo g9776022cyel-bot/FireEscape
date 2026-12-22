@@ -11,6 +11,7 @@ function el(){return {style:{setProperty:noop},firstElementChild:{style:{}},clas
 const document={getElementById(id){if(!els.has(id))els.set(id,el());return els.get(id);},createElement:()=>el(),addEventListener:noop};
 const sandbox={document,window:{addEventListener:noop},localStorage:{getItem:()=>null,setItem:noop},performance:{now:()=>1000},setTimeout:noop,requestAnimationFrame:noop,console};
 vm.createContext(sandbox);
+vm.runInContext(readFileSync(new URL('../scenes.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(source.replace('void initVisual();',''),sandbox);
 const result=vm.runInContext(`(()=>{
  const errors=[];const assert=(value,why)=>{if(!value)errors.push(why);};
@@ -19,14 +20,14 @@ const result=vm.runInContext(`(()=>{
  for(const id of ['A01','B02','B03']){
   state='playing';run=[id];idx=0;setup(id);
   const p=plans[id];assert(!blocked(px,pz),id+' spawn collision');assert(fixtures.length<=8,id+' fixture limit');
-  assert(floorMap.image.width===720,id+' map missing');
+  assert(floorMap.image.width===1080,id+' map missing');
   const env=atmosphere(1);envs.push(env);
   remaining=0;const late=atmosphere(1);assert(late.layerBase<env.layerBase,id+' smoke must thicken with time');assert(late.ambient<env.ambient,id+' light must dim with time');remaining=levels[id].time;
   const routes=id==='B03'?[[[0,6.4],[0,1.5],[4,1.5],[4,-5.5],[-2,-5.5],[-2,-8.7]],[[0,6.4],[0,1.5],[4,1.5],[4,-5.5],[9,-5.5],[9,-8.7]]]:id==='A01'?[[[0,6.4],[0,-.5],[-4.5,-.5],[-4.5,-3.7]],[[0,6.4],[0,-.5],[4.5,-.5],[4.5,-3.7]]]:[[[0,6.4],[0,-1.5],[4.5,-1.5],[4.5,-5.7]]];
   routes.forEach((route,i)=>assert(clearPath(route),id+' collision on route '+i));
   for(const route of routes){[px,pz]=route.at(-1);yaw=0;pitch=0;if(id==='B02')passed=true;select();assert(active?.act==='穿過這道門',id+' door not interactable at route end');}
   // Map is close to spawn and is selectable from the approach, but not from through walls.
-  px=p.spawn[0];pz=p.map[1];yaw=p.map[2]===-Math.PI/2?Math.PI/2:-Math.PI/2;pitch=0;select();assert(active?.act==='查看逃生平面圖',id+' map cannot be aimed at');
+  px=p.spawn[0];pz=p.map[1]+1.75;yaw=0;pitch=0;select();assert(active?.act==='查看逃生平面圖',id+' map cannot be aimed at');
   if(active?.act==='查看逃生平面圖'){interact();assert(mapOpen,id+' map did not open');hideMap();}
  }
  assert(envs[0].layerBase>envs[1].layerBase&&envs[1].layerBase>envs[2].layerBase,'progressive smoke depth');
@@ -34,6 +35,46 @@ const result=vm.runInContext(`(()=>{
  setup('B03');let values=[];for(let t=0;t<12;t+=.15)values.push(atmosphere(t).powers[1]);assert(Math.min(...values)<Math.max(...values)*.25,'later corridor lights must occasionally go almost dark');const before=atmosphere(2);idx=2;const after=atmosphere(2);assert(after.layerBase<before.layerBase&&after.ambient<before.ambient,'later stages must increase smoke depth and dim lights');idx=0;
  setup('A01');px=0;pz=2.1;assert(blocked(1.55,2.1),'stem wall should block shortcut');assert(!targetVisible({x:2.5,y:1.65,z:2.1}),'wall should occlude target');
  setup('B02');const b=targets.find(t=>t.act==='移除障礙物');assert(!b.enabled(),'blocker cannot be removed before passage');px=0;pz=-1.95;passed=true;yaw=Math.atan2(b.x-px,-(b.z-pz));pitch=Math.atan2(b.y-1.65,Math.hypot(b.x-px,b.z-pz));assert(b.enabled()&&targetVisible(b),'blocker should be visible after passage');select();assert(active===b,'blocker should be aimable after manually looking back');interact();assert(closed&&shut.visible&&!blocker.visible,'fire door should close after removal');assert(blocked(0,0),'closed door should block return');assert(!blocked(0,-1.95),'closing door should not trap player');assert(clearPath([[0,-1.95],[4.5,-1.95],[4.5,-5.7]]),'exit reachable after closure');
+ const aim=(x,z,yawInput,pitchInput=0)=>{px=x;pz=z;yaw=yawInput;pitch=pitchInput;select();return active;};
+ assert(Object.keys(plans).length===6&&testRoute[0]==='A05'&&new Set(testRoute).size===6,'six unique scenes, A05 first');
+ for(const id of testRoute){
+  start([id]);const p=plans[id];
+  const [sx,sz]=p.spawn;
+  assert(!blocked(sx,sz),id+' start inside wall');
+  assert(floorMap.x===sx&&floorMap.rot===0&&posters.includes(floorMap),id+' map ahead');
+  const front=boundaries(p.rects).find(w=>w.axis==='z'&&w.side===1&&w.a<sx&&w.b>sx&&Math.abs(w.v+.185-floorMap.z)<.001);
+  assert(!!front,id+' plan is not mounted on the facing wall');
+  const at=floorMap.z+1.8;
+  assert(clearPath([[sx,sz],[sx,at]]),id+' no clear map approach');
+  assert(targetVisible(floorMap),id+' map hidden at spawn');
+  assert(aim(sx,at,0)?.act==='查看逃生平面圖',id+' map not selectable facing forward');
+  interact();assert(mapOpen&&state==='playing',id+' failed map interaction');hideMap();
+  assert(!mapOpen&&yaw===0&&pitch===0,id+' map did not return to view');
+  const mapTargets=targets.filter(t=>t.act==='查看逃生平面圖');assert(mapTargets.length===1,id+' duplicate map targets');
+ }
+ const trials=[
+  ['A05',[[0,5.6],[0,.98],[3,.98]],0,'立即離開',[0,0,3]],
+  ['A05',[[0,5.6],[0,1.14],[-3.25,1.14]],0,'先找濕毛巾',[6,26,16]],
+  ['A02',[[0,5.7],[0,0],[4,0],[4,-2.65]],0,'進入安全梯',[0,0,3]],
+  ['A02',[[0,5.7],[0,0],[7,0],[7,-2.65]],0,'搭乘電梯',[8,24,15]]
+ ];
+ for(const [id,path,y,act,damage] of trials){
+  start([id]);assert(clearPath(path),id+' blocked route '+act);const [x,z]=path.at(-1);
+  assert(aim(x,z,y)?.act===act,id+' unavailable choice '+act);
+  interact();interact();
+  assert(state==='result'&&report.length===1&&report[0].pick===act,id+' bad commit '+act);
+  assert([B,R,V].join()===damage.join(),id+' wrong penalty '+act);
+ }
+ for(const s of [-1,1])for(const side of [-1,1]){
+  const random=Math.random;Math.random=()=>s<0?.05:.95;start(['A04']);Math.random=random;
+  assert(badSide===s&&Math.sign(billow(2,2).x)===s,'plume mirrored incorrectly');
+  assert(blocked(side*2.2,0),'A04 can cross smoke before choice');
+  assert(clearPath([[0,6.6],[0,0],[side*.5,0]]),'A04 junction blocked');
+  const a=aim(side*.5,0,side*Math.PI/2);
+  assert(a?.act==='往這條走廊走'&&a.txt.includes(s===side?'黑煙':'看得清楚'),'A04 mismatched clue');
+  interact();assert([B,R,V].join()===(s===side?'8,32,18':'0,0,3'),'A04 incorrect score');
+ }
+ start(['A05']);aim(3,.98,0);remaining=0;interact();assert(report.length===0,'interaction after deadline');
  return errors;
 })()`,sandbox);
 assert.deepEqual([...result],[]);console.log('Scene geometry, all routes, target occlusion, maps, B02 closure and progressive atmosphere passed.');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { checkTouchControls } from './touch-controls.mjs';
-const server=spawn('python3',['-m','http.server','8765','--bind','127.0.0.1','--directory','dist'],{stdio:'ignore'});
+const server=spawn('python3',['-m','http.server','8765','--bind','127.0.0.1','--directory',process.argv.includes('--fallback')?'.':'dist'],{stdio:'ignore'});
 let browser;
 try{
  await mkdir('test-output',{recursive:true});
@@ -11,36 +11,53 @@ try{
  browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:960,height:540},hasTouch:true,isMobile:true,deviceScaleFactor:1});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
- await page.goto('http://127.0.0.1:8765/');
- await page.waitForFunction(()=>document.querySelector('#asset-status')?.textContent.includes('9/9'),{},{timeout:90000});
- if(await page.locator('#pbr-view').count()!==1)throw Error('PBR canvas absent');
- await page.screenshot({path:'test-output/menu.png'});
- await checkTouchControls(page);
- for(const id of ['A01','B02','B03']){
+ const base='http://127.0.0.1:8765/';
+ const fallback=process.argv.includes('--fallback');
+ if(fallback)await page.route('**/renderer.js*',route=>route.fulfill({contentType:'application/javascript',body:'throw new Error("offline test");'}));
+ await page.goto(base);
+ if(!fallback)await page.waitForFunction(()=>document.querySelector('#asset-status')?.textContent.includes('9/9'),{},{timeout:90000});
+ else await page.waitForFunction(()=>document.querySelector('#asset-status')?.textContent.includes('備援'));
+ const renderMode=fallback?'webgl':'pbr';
+ const shot=async name=>{await page.screenshot({path:'test-output/'+renderMode+'-'+name+'.png'});};
+ await shot('menu');
+ if(!fallback)await checkTouchControls(page);
+ await page.locator('#all').click();
+ await page.locator('#begin').waitFor();
+ assert.equal(await page.evaluate(()=>state),'ready');
+ await page.locator('#begin').click();
+ assert.equal(await page.evaluate(()=>current),'A05');
+ assert.equal(await page.evaluate(()=>run.length),6);
+ await page.locator('#pause').click();await page.locator('#quit').click();
+ for(const id of ['A05','A01','A02','A04','B02','B03']){
   await page.locator('[data-id="'+id+'"]').click();
-  await page.waitForTimeout(350);
-  if(await page.locator('#pbr-view').count()!==1)throw Error('PBR fallback in '+id);
-  await page.screenshot({path:'test-output/'+id+'-approach.png'});
-  // Map is a real world-space target on the side wall. Open the zoomed map with the usual interaction button.
-  await page.evaluate(()=>{px=plans[current].spawn[0];pz=plans[current].map[1];yaw=plans[current].map[2]===-Math.PI/2?Math.PI/2:-Math.PI/2;pitch=0;select();});
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('#pbr-view').count(),fallback?0:1,'renderer mismatch in '+id);
+  await shot(id+'-approach');
+  await page.evaluate(()=>{pz=floorMap.z+1.8;yaw=pitch=0;select();});
   const mapButton=page.locator('#act');
-  await mapButton.waitFor({state:'visible'});
+  await mapButton.waitFor({state:'visible',timeout:5000});
   assert.equal(await mapButton.textContent(),'查看逃生平面圖');
-  await page.screenshot({path:'test-output/'+id+'-wall-map.png'});
+  await shot(id+'-wall-map');
+  if(fallback)assert.equal(await page.evaluate(()=>printCache.has(floorMap)&&gl.getError()===gl.NO_ERROR),true,'map texture not bound');
   await mapButton.click();
   await page.locator('#map-close').waitFor({state:'visible'});
-  await page.screenshot({path:'test-output/'+id+'-map.png'});
+  await shot(id+'-map');
   const timeBefore=await page.evaluate(()=>remaining);
-  await page.waitForTimeout(300);
-  assert.ok(await page.evaluate(()=>remaining)<timeBefore,'the countdown must continue during map inspection');
+  await page.waitForFunction(t=>remaining<t,timeBefore);
   await page.locator('#map-close').click();
-  // Capture the branched portion rather than only the spawn corridor.
-  await page.evaluate(()=>{if(current==='A01'){px=0;pz=-.5;yaw=-Math.PI/2;}else if(current==='B02'){px=0;pz=-1.5;yaw=Math.PI/2;}else{px=4;pz=-5.5;yaw=Math.PI/2;}pitch=.13;});
-  await page.waitForTimeout(300);
-  await page.screenshot({path:'test-output/'+id+'-junction.png'});
-  assert.equal(await page.locator('#pbr-view').count(),1,'PBR fallback at junction');
+  const views={
+   A05:[[-2.9,1.5,0,-.12],[2.7,1.45,0,0]],
+   A02:[[5.55,.20,0,0],[4,-3.39,0,-.38]],
+   A04:[[0,0,-Math.PI/2,0],[0,0,Math.PI/2,0]],
+   A01:[[0,-.5,-Math.PI/2,.1]],B02:[[0,-1.5,Math.PI/2,.1]],B03:[[4,-5.5,Math.PI/2,.1]]
+  };
+  for(const [i,view] of views[id].entries()){
+   await page.evaluate(v=>{[px,pz,yaw,pitch]=v;select();},view);
+   await page.waitForTimeout(200);await shot(id+'-choice-'+i);
+  }
+  assert.equal(await page.locator('#pbr-view').count(),fallback?0:1);
   await page.locator('#pause').click();await page.locator('#quit').click();
  }
  if(errors.length)throw Error(errors.join('\n'));
- console.log('PBR rendered in all three scenes; 9 local maps loaded; no browser errors.');
+ console.log(renderMode+' checked all six stages and wall maps.');
 }finally{if(browser)await browser.close();server.kill();}
