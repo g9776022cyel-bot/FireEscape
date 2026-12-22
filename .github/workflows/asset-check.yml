@@ -8,8 +8,12 @@ permissions:
   contents: read
 jobs:
   pack-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        renderer: [webgl, pbr]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,17 +23,24 @@ jobs:
         run: node scripts/scene-layout-test.mjs
       - name: Install pinned free renderer and browser test
         run: npm install --no-save --package-lock=false three@0.180.0 playwright@1.51.1
-      - name: Download and verify CC0 maps; package self-hosted build
-        run: python3 scripts/fetch-assets.py
       - name: Install browser
-        run: npx playwright install --with-deps chromium
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Verify fallback wall graphics without any remote assets
+        if: matrix.renderer == 'webgl'
+        run: node scripts/smoke-test.mjs --fallback
+      - name: Download and verify CC0 maps; package self-hosted build
+        if: matrix.renderer == 'pbr'
+        run: python3 scripts/fetch-assets.py
       - name: Verify page rendering and scene interactions
+        if: matrix.renderer == 'pbr'
         run: node scripts/smoke-test.mjs
       - name: Upload self-hosted build and render captures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fireescape-visual-check
+          name: fireescape-visual-check-${{ matrix.renderer }}
           path: |
             dist/
             test-output/

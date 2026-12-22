@@ -71,28 +71,34 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.10,.105,.10),min(.93,fireAlpha));
  function label(text,w,h,fg,bg,x,y,z,rot=0){const c=document.createElement('canvas');c.width=512;c.height=256;const a=c.getContext('2d');a.fillStyle=bg;a.fillRect(0,0,512,256);a.strokeStyle='#b0b2a5';a.lineWidth=8;a.strokeRect(7,7,498,242);a.fillStyle=fg;a.font='bold 69px sans-serif';a.textAlign='center';a.textBaseline='middle';a.fillText(text,256,128,470);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,roughness:.55}));smokeMaterial(m.material);m.position.set(x,y,z);m.rotation.y=rot;world.add(m);extra.push(m);}
  function smokeTexture(){const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');let seed=437;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};for(let i=0;i<48;i++){let a=rnd()*6.283,r=rnd()*38,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r,s=12+rnd()*24;let grad=ctx.createRadialGradient(x,y,0,x,y,s);grad.addColorStop(0,'rgba(255,255,255,.25)');grad.addColorStop(.55,'rgba(255,255,255,.13)');grad.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=grad;ctx.fillRect(x-s,y-s,s*2,s*2);}ctx.globalCompositeOperation='destination-in';let mask=ctx.createRadialGradient(64,64,8,64,64,63);mask.addColorStop(0,'white');mask.addColorStop(.65,'rgba(255,255,255,.85)');mask.addColorStop(1,'transparent');ctx.fillStyle=mask;ctx.fillRect(0,0,128,128);return new T.CanvasTexture(c);}
  const smokeTex=smokeTexture();
- function rebuild(objects,puffs,fixtures,floorMap,doors,id){for(const l of pointLights)scene.remove(l);pointLights.length=0;for(const [o,m] of meshPairs){world.remove(m);m.geometry.dispose();if(o.kind===7)m.material.dispose();}for(const m of extra){world.remove(m);m.geometry.dispose();if(m.material.map)m.material.map.dispose();m.material.dispose();}for(const sp of smokeSprites){scene.remove(sp);sp.material.dispose();}meshPairs=[];extra=[];smokeSprites=[];
+ function rebuild(objects,puffs,fixtures,posters,doors,id){for(const l of pointLights)scene.remove(l);pointLights.length=0;for(const [o,m] of meshPairs){world.remove(m);m.geometry.dispose();if(o.kind===7)m.material.dispose();}for(const m of extra){world.remove(m);m.geometry.dispose();if(m.material.map)m.material.map.dispose();m.material.dispose();}for(const sp of smokeSprites){scene.remove(sp);sp.material.dispose();}meshPairs=[];extra=[];smokeSprites=[];
  for(const o of objects){let m=new T.Mesh(geometry(o),mat(o));m.position.set(o.x,o.y,o.z);m.receiveShadow=true;m.castShadow=o.kind!==3&&o.h<2.8&&o.y>.15;world.add(m);meshPairs.push([o,m]);}
  // Light bulbs and physical fixture positions are defined by the same floor layout as collision.
  for(const f of fixtures){const l=new T.PointLight(0xfff1da,15,6.4,2);l.position.set(f.x,f.y,f.z);scene.add(l);pointLights.push(l);}
  if(id==='A01'||id==='B03')doors.forEach(([x,z],i)=>label(String(301+i),.28,.13,'#efeee6','#464d46',x-.30,1.85,z+.166));
- if(floorMap){
-  const tex=new T.CanvasTexture(floorMap.image);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  const mat=smokeMaterial(new T.MeshStandardMaterial({map:tex,roughness:.78,emissive:0xa9b2a6,emissiveMap:tex,emissiveIntensity:.08}));
-  const m=new T.Mesh(new T.PlaneGeometry(floorMap.w,floorMap.h),mat);m.position.set(floorMap.x,floorMap.y,floorMap.z);m.rotation.y=floorMap.rot;world.add(m);extra.push(m);
+ for(const p of posters){
+  const tex=new T.CanvasTexture(p.image);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  const mat=smokeMaterial(new T.MeshBasicMaterial({map:tex,toneMapped:false}));
+  const m=new T.Mesh(new T.PlaneGeometry(p.w,p.h),mat);m.position.set(p.x,p.y,p.z);m.rotation.y=p.rot;world.add(m);extra.push(m);
  }
- const n=id==='B03'?20:44;
- if(puffs.length){for(let i=0;i<n;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:smokeTex,color:0x242626,transparent:true,opacity:.62,depthWrite:false,rotation:i*.73}));sp.renderOrder=5;scene.add(sp);smokeSprites.push(sp);}}
+ const n=id==='A04'?42:id==='B03'?20:44;
+ if(puffs.length||id==='A04'){for(let i=0;i<n;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:smokeTex,color:0x242626,transparent:true,opacity:.62,depthWrite:false,rotation:i*.73}));sp.renderOrder=5;scene.add(sp);smokeSprites.push(sp);}}
  source=objects;}
  let w=0,h=0;
- function render({objects,puffs,fixtures,floorMap,doors,env,px,pz,yaw,pitch,shake,R,V,id,t}){if(source!==objects)rebuild(objects,puffs,fixtures,floorMap,doors,id);
+ function render({objects,puffs,fixtures,posters,billow,doors,env,px,pz,yaw,pitch,shake,R,V,id,t}){if(source!==objects)rebuild(objects,puffs,fixtures,posters,doors,id);
  smokeUniforms.base.value=env.layerBase;smokeUniforms.density.value=env.layerDensity;smokeUniforms.clock.value=t;
  hemi.intensity=.78-env.severity*.53;
  pointLights.forEach((l,i)=>l.intensity=.12+23*env.powers[i]);
  for(const [o,m] of meshPairs){m.visible=o.visible;if(o.kind===7)m.material.color.setScalar(.026+env.powers[o.lamp]*1.48);}
  const width=Math.max(1,inputCanvas.clientWidth),height=Math.max(1,inputCanvas.clientHeight);if(w!==width||h!==height){w=width;h=height;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
  camera.position.set(px,1.65,pz);camera.rotation.set(pitch+shake,-yaw-shake,0,'YXZ');scene.fog.color.setHex(0x333631);scene.fog.density=env.haze+.021*R/100;
- for(let i=0;i<smokeSprites.length;i++){const sp=smokeSprites[i],p=puffs[i%puffs.length];const q=(t*.35+i*.6180339)%1,small=id==='B03';const sz=(small?.13:.26)+q*(small?.22:.54);sp.position.set(p.x+Math.sin(i*2.37+q*2)*.14,p.y+q*(small?.22:.46),p.z+.045+q*(small?.19:.45));sp.scale.set(sz*1.65,sz,1);sp.material.opacity=(small?.54:.83)*(1-q*.68)*Math.min(1,q*9+.25);}
+ for(let i=0;i<smokeSprites.length;i++){const sp=smokeSprites[i];
+  if(id==='A04'){
+   const b=billow(i,t);sp.position.set(b.x,b.y,b.z);sp.scale.set(b.size*1.2,b.size,1);const gray=.013+.033*(.5+.5*Math.sin(i*1.5+t*.6));
+   sp.material.color.setRGB(gray,gray*.99,gray*.96);
+   sp.material.rotation=i*.73+Math.sin(t*.29+i)*.32;sp.material.opacity=b.alpha;continue;
+  }
+  const p=puffs[i%puffs.length];const q=(t*.35+i*.6180339)%1,small=id==='B03';const sz=(small?.13:.26)+q*(small?.22:.54);sp.position.set(p.x+Math.sin(i*2.37+q*2)*.14,p.y+q*(small?.22:.46),p.z+.045+q*(small?.19:.45));sp.scale.set(sz*1.65,sz,1);sp.material.opacity=(small?.54:.83)*(1-q*.68)*Math.min(1,q*9+.25);}
  display.style.filter='blur('+(V*.025)+'px)';renderer.render(scene,camera);}
  function activate(){display.style.display='block';inputCanvas.style.opacity='0';}
  function dispose(){renderer.dispose();display.remove();inputCanvas.style.opacity='1';}

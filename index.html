@@ -2,21 +2,45 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101614;color:#eee;font:15px system-ui,"Noto Sans TC",sans-serif;touch-action:none}button,a{font:inherit}button{cursor:pointer;color:#e9eee7;background:#25352f;border:1px solid #81968a;padding:12px 21px;border-radius:9px;font-weight:700}button:hover{background:#385248}#view{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#view:active{cursor:grabbing}#hud{position:absolute;inset:0;pointer-events:none;display:none}#top{display:flex;justify-content:space-between;align-items:flex-start;padding:18px 22px;background:linear-gradient(#08110ed9,transparent)}.stats{width:155px;font-size:11px;letter-spacing:1px}.bar{height:4px;background:#ffffff22;margin:3px 0 9px;border-radius:3px}.bar i{display:block;height:100%;width:0;background:#e5a16d}.bar.r i{background:#9bb9bd}.bar.v i{background:#d5d7bd}#time{font:700 30px monospace;letter-spacing:3px;text-align:center}#stage{font-size:11px;text-align:center;letter-spacing:2px;color:#c4d0c8}#pause{pointer-events:auto;padding:8px 12px}#cross{position:absolute;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px black)}#cross:before,#cross:after{content:'';position:absolute;background:#e8eee2}#cross:before{width:17px;height:1px;top:8px}#cross:after{height:17px;width:1px;left:8px}#thought{position:absolute;top:57%;left:50%;transform:translateX(-50%);width:min(68vw,540px);text-align:center;text-shadow:0 2px 5px black;min-height:25px;font-size:clamp(13px,2.4vw,19px);font-weight:600}#act{pointer-events:auto;position:absolute;bottom:max(9%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#101c17d9;border-color:#b5c8bb;display:none;min-width:132px} .stick{position:absolute;bottom:7%;width:clamp(104px,min(18vw,40vh),164px);aspect-ratio:1;border:1px solid #cad5cb66;background:#0d17164f;border-radius:50%;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center}.stick div{width:45%;height:45%;border-radius:50%;border:1px solid #dce5db99;background:#e6efe327;pointer-events:none}.stick span{position:absolute;bottom:-23px;color:#c9d2c8;font-size:11px;letter-spacing:2px}#move{left:max(5%,env(safe-area-inset-left));bottom:max(7%,calc(env(safe-area-inset-bottom) + 24px))}#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,#07100eea,#121b17b0 55%,#09100e35);padding:20px;overflow:auto;touch-action:pan-y}.panel{width:min(630px,100%);margin:auto;padding:20px 26px;background:#101c17e8;border:1px solid #586e60;border-radius:15px;box-shadow:0 20px 90px #0009}.eyebrow{font-size:11px;letter-spacing:3px;color:#9eb8a7}h1{font-size:clamp(26px,5vw,45px);margin:10px 0 4px;letter-spacing:.13em}h2{margin:8px 0}p{line-height:1.6;color:#bacbc0;margin:9px 0}small{color:#a7b7aa;line-height:1.5;display:block}#levels{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}#levels button{padding:9px 14px}.report{max-height:34vh;overflow:auto;touch-action:pan-y}.entry{border-top:1px solid #546359;padding:9px 0;font-size:13px;line-height:1.5}.ok{color:#a8d9b1}.bad{color:#f2a282}a{color:#b8d5be}#fade{position:absolute;inset:0;background:#d35a30;opacity:0;pointer-events:none;transition:opacity .2s}#rotate{display:none;position:absolute;bottom:6px;text-align:center;width:100%;font-size:11px;color:#e3d4ad;pointer-events:none}@media(orientation:portrait){#rotate{display:block}.stats{width:100px}#top{padding:13px 10px}#time{font-size:23px}.panel{padding:18px}#move{bottom:max(15%,calc(env(safe-area-inset-bottom) + 66px))}#act{bottom:5%}}
 #top{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;background:linear-gradient(#070b0b99,transparent);padding:15px max(18px,env(safe-area-inset-right))}#pause{justify-self:end;grid-column:3;grid-row:1;background:#13181770;border:1px solid #c8d1cb55;border-radius:50%;width:38px;height:38px;padding:0}#top .timer{grid-column:2;grid-row:1}#time{font-size:clamp(22px,4.5vh,32px);font-weight:500;letter-spacing:3px;text-shadow:0 2px 7px #000}#stage{letter-spacing:2px;font-size:10px;text-shadow:0 2px 5px #000}.stick{border-color:#e1e9e84f;background:#141a1935;box-shadow:inset 0 0 18px #0003;transition:background .3s,border-color .3s}.stick div{background:#e3ebe426;border-color:#dbe7e582;box-shadow:0 3px 12px #0005;transition:background .3s,border-color .3s,box-shadow .3s}.stick span{color:#e0e8df88;font-size:10px}#move{border-color:var(--inj-rim,#e1e9e84f);background:var(--inj-base,#141a1935)}#move div{background:var(--inj-knob,#e3ebe426);border-color:var(--inj-edge,#dbe7e582);box-shadow:0 0 16px var(--inj-glow,transparent)}#thought{font-weight:500;letter-spacing:.05em;text-shadow:0 1px 4px black,0 2px 12px black}#act{border:1px solid #d9e5d6a6;border-radius:5px;background:#101716c9;box-shadow:0 5px 22px #0005;letter-spacing:.09em}#cross{opacity:.7}#cross:before{width:11px;left:3px}#cross:after{height:11px;top:3px}.panel{border-radius:5px;border-color:#8b9d9270;background:#0b1212e8}.eyebrow{color:#b7c5bb}h1{font-weight:600}#levels button{border-radius:4px;background:#1d2926}#levels button:first-child{background:#315c46} 
 #map-detail{position:absolute;inset:58px 0 0;z-index:5;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;padding:6px 16px 12px;background:#050909dc;pointer-events:auto}#map-detail canvas{display:block;width:auto;height:auto;max-width:min(88vw,650px);max-height:calc(100% - 54px);object-fit:contain;border:3px solid #b0bcb2;box-shadow:0 10px 25px #0009}#map-close{padding:8px 18px;background:#21352b}#map-detail.open{display:flex}
-</style></head><body><canvas id="view"></canvas><div id="fade"></div><div id="hud"><div id="top"><div class="timer"><div id="time">00:30</div><div id="stage"></div></div><button id="pause">Ⅱ</button></div><div id="cross"></div><div id="thought"></div><button id="act"></button><div id="move" class="stick"><div></div><span>移動</span></div></div><div id="map-detail"><canvas id="map-copy" width="720" height="480"></canvas><button id="map-close">收起平面圖</button></div><div id="overlay"></div><div id="rotate">建議將手機轉為橫向</div><script>'use strict';
-// Self-contained WebGL technical slice. Units: metres. No external assets.
+
+#levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#levels button{font-size:14px;line-height:1.4;padding:10px 2px}
+#levels button span{display:block;font-size:11px;letter-spacing:1px;color:#b4c7b9}
+#levels #all{grid-column:1/-1;font-size:17px;background:#32634f;border-color:#70977e;padding:12px}
+#asset-status{margin-top:9px;font-size:11px;color:#93a598}
+#map-detail canvas{width:min(90vw,840px,calc((100dvh - 136px) * 1.5));height:auto;max-width:94vw}
+#map-close{min-height:40px}
+#act{max-width:55vw}
+#overlay,.panel,.entry,.report,#thought,#hud{user-select:none;-webkit-user-select:none}
+@media(max-width:520px){#levels{grid-template-columns:repeat(2,minmax(0,1fr))}#overlay{padding:12px}}
+@media(max-height:480px){#overlay{padding:6px 14px}.panel{padding:12px 20px}.lobby h1{margin:4px 0;font-size:26px}#levels{margin:8px 0}#levels button{padding:6px 2px}#levels #all{padding:8px}.lobby small{font-size:11px}#asset-status{margin-top:3px}#thought{width:56vw}}
+</style></head><body><canvas id="view"></canvas><div id="fade"></div><div id="hud"><div id="top"><div class="timer"><div id="time">00:30</div><div id="stage"></div></div><button id="pause">Ⅱ</button></div><div id="cross"></div><div id="thought"></div><button id="act"></button><div id="move" class="stick"><div></div><span>移動</span></div></div><div id="map-detail"><canvas id="map-copy" width="1080" height="720"></canvas><button id="map-close">收起平面圖</button></div><div id="overlay"></div><div id="rotate">建議將手機轉為橫向</div><script src="./scenes.js?v=0.0.6"></script><script>'use strict';
+// Scene units are metres. The WebGL fallback also displays the evacuation plans.
 const $=id=>document.getElementById(id), canvas=$('view'), gl=canvas.getContext('webgl',{antialias:true,alpha:false});
 const overlay=$('overlay');
 if(!gl){overlay.innerHTML='<div class="panel">此瀏覽器無法啟用 WebGL，請改用支援 3D 的瀏覽器。</div>';throw Error('WebGL unavailable')}
 const vert=`attribute vec3 pos;attribute vec3 normal;uniform mat4 vp;varying vec3 p,n;void main(){p=pos;n=normal;gl_Position=vp*vec4(pos,1.);}`;
-const frag=`precision mediump float;
-varying vec3 p,n;uniform vec3 color,eye;uniform float kind,t,inj,smoke,layerBase,layerDensity,ambient,fixturePower;uniform vec4 lights[8];
+const frag=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec3 p,n;uniform vec3 color,eye;uniform float kind,t,inj,smoke,layerBase,layerDensity,ambient,fixturePower;uniform vec4 lights[8];uniform sampler2D graphic;
 float hash(vec3 v){return fract(sin(dot(v,vec3(17.13,41.7,73.1)))*4375.1);}
 float noise3(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
 return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float lightAt(vec3 q,vec3 normal,vec3 at){vec3 l=at-q;float d=dot(l,l);return (0.25+0.75*max(0.,dot(normal,l/sqrt(max(.001,d)))))/(1.+.16*d);}
 void main(){
+if(kind>7.5&&kind<8.5){gl_FragColor=texture2D(graphic,n.xy);return;}
+if(kind>8.5){
+ vec3 wind=vec3(t*.32,-t*.18,t*.12);
+ float cloud=.60*noise3(p*2.3+wind)+.27*noise3(p*5.8+wind)+.13*noise3(p*12.+wind*2.);
+ float a=(1.-smoothstep(.10,.84,length(n.xy)+.38*(cloud-.5)))*(.45+.54*cloud);
+ float shade=.043+cloud*.135+.032*sin(p.x*1.9+t);
+ gl_FragColor=vec4(vec3(shade,shade*.99,shade*.95),a*color.r);return;
+}
 if(kind>3.5&&kind<4.5){float rad=length(n.xy);float cloud=noise3(p*8.+vec3(t*.15,0.,0.));float a=(1.-smoothstep(.10,1.,rad))*smoothstep(.09,.65,cloud)*.68;gl_FragColor=vec4(vec3(.075,.08,.08),a);return;}
-vec3 N=normalize(n),c=color;float coarse=noise3(p*7.),fine=hash(floor(p*180.));
+vec3 N=normalize(n),c=color;float coarse=noise3(p*7.),fine=hash(mod(floor(p*180.),173.));
 if(kind<.5){c*=.94+.10*coarse+.035*fine;float dirt=(1.-smoothstep(.02,.52,p.y))*.17;c*=1.-dirt;}
 else if(kind<1.5){vec2 q=fract(p.xz/0.60);vec2 edge=min(q,1.-q);float grout=1.-smoothstep(.006,.018,min(edge.x,edge.y));float tile=hash(vec3(floor(p.xz/.60),1.));float marble=noise3(vec3(p.x*2.,p.z*3.,noise3(p*1.7)*4.));c*=.88+.13*tile+.10*marble+.035*fine;c=mix(c,c*.47,grout);}
 else if(kind<2.5){c*=.96+.08*coarse+.045*fine;}
@@ -38,9 +62,10 @@ function sign(x,z){box(x,2.51,z, .88,.27,.10,colors.black,2);box(x,2.51,z+.055,.
 box(x-.19,2.55,z+.075,.055,.055,.012,colors.white,3);box(x-.19,2.48,z+.075,.06,.095,.012,colors.white,3);box(x-.28,2.51,z+.075,.07,.035,.012,colors.white,3);box(x+.10,2.51,z+.075,.22,.04,.012,colors.white,3);box(x+.21,2.51,z+.075,.03,.10,.012,colors.white,3);}
 // All coordinates are in metres, on a 0.5 m grid. Floors, boundaries, collider and map share the same layout.
 const plans={
- A01:{rects:[[-1.5,1.5,1,8],[-6,6,-2,1],[-6,-3,-5,-2],[3,6,-5,-2]],spawn:[0,6.4],doors:[[-4.5,-4.78],[4.5,-4.78]],lamps:[[0,5],[0,-.5],[-4.5,-.5],[4.5,-.5],[-4.5,-3.6],[4.5,-3.6]],map:[1.39,4.2,-Math.PI/2],paths:[[[0,6.4],[0,-.5],[-4.5,-.5],[-4.5,-4.67]],[[0,-.5],[4.5,-.5],[4.5,-4.67]]],severity:.16},
- B02:{rects:[[-1.5,1.5,-3,8],[1.5,6,-3,0],[3,6,-7,-3]],spawn:[0,6.4],doors:[[4.5,-6.78]],lamps:[[0,5.2],[0,1.9],[0,-1.6],[4.5,-1.5],[4.5,-5.2]],map:[-1.39,4.2,Math.PI/2],paths:[[[0,6.4],[0,-1.5],[4.5,-1.5],[4.5,-6.67]]],severity:.38},
- B03:{rects:[[-1.5,1.5,3,8],[-1.5,5.5,0,3],[2.5,5.5,-4,0],[-3.5,10.5,-7,-4],[-3.5,-.5,-10,-7],[7.5,10.5,-10,-7]],spawn:[0,6.4],doors:[[-2,-9.78],[9,-9.78]],lamps:[[0,5.7],[0,1.5],[4,-.5],[4,-5.5],[-2,-5.5],[9,-5.5],[-2,-8.5],[9,-8.5]],map:[1.39,5,-Math.PI/2],paths:[[[0,6.4],[0,1.5],[4,1.5],[4,-5.5],[-2,-5.5],[-2,-9.67]],[[4,-5.5],[9,-5.5],[9,-9.67]]],severity:.57}
+ ...extraPlans,
+ A01:{rects:[[-1.5,1.5,1,8],[-6,6,-2,1],[-6,-3,-5,-2],[3,6,-5,-2]],spawn:[0,6.4],doors:[[-4.5,-4.78],[4.5,-4.78]],lamps:[[0,5],[0,-.5],[-4.5,-.5],[4.5,-.5],[-4.5,-3.6],[4.5,-3.6]],map:[0,-1.86],paths:[[[0,6.4],[0,-.5],[-4.5,-.5],[-4.5,-4.67]],[[0,-.5],[4.5,-.5],[4.5,-4.67]]],severity:.16},
+ B02:{rects:[[-1.5,1.5,-3,8],[1.5,6,-3,0],[3,6,-7,-3]],spawn:[0,6.4],doors:[[4.5,-6.78]],lamps:[[0,5.2],[0,1.9],[0,-1.6],[4.5,-1.5],[4.5,-5.2]],map:[0,-2.86],paths:[[[0,6.4],[0,-1.5],[4.5,-1.5],[4.5,-6.67]]],severity:.38},
+ B03:{rects:[[-1.5,1.5,3,8],[-1.5,5.5,0,3],[2.5,5.5,-4,0],[-3.5,10.5,-7,-4],[-3.5,-.5,-10,-7],[7.5,10.5,-10,-7]],spawn:[0,6.4],doors:[[-2,-9.78],[9,-9.78]],lamps:[[0,5.7],[0,1.5],[4,-.5],[4,-5.5],[-2,-5.5],[9,-5.5],[-2,-8.5],[9,-8.5]],map:[0,.14],paths:[[[0,6.4],[0,1.5],[4,1.5],[4,-5.5],[-2,-5.5],[-2,-9.67]],[[4,-5.5],[9,-5.5],[9,-9.67]]],severity:.57}
 };
 function boundaries(rects){
  const cells=new Set(),lines=new Map();
@@ -61,34 +86,74 @@ function lamp(x,z,i){
  fixture.lamp=i;fixtures.push({x,y:2.74,z,index:i});
 }
 function buildMap(plan,id){
- const c=document.createElement('canvas');c.width=720;c.height=480;const ctx=c.getContext('2d');
- ctx.fillStyle='#e8e9e1';ctx.fillRect(0,0,720,480);ctx.fillStyle='#183d32';ctx.fillRect(0,0,720,64);ctx.fillStyle='#fff';ctx.font='bold 29px sans-serif';ctx.fillText('逃生避難平面圖',25,35);ctx.font='15px sans-serif';ctx.fillText('EVACUATION FLOOR PLAN',26,54);
- const minX=Math.min(...plan.rects.map(r=>r[0])),maxX=Math.max(...plan.rects.map(r=>r[1])),minZ=Math.min(...plan.rects.map(r=>r[2])),maxZ=Math.max(...plan.rects.map(r=>r[3])),scale=Math.min(530/(maxX-minX),320/(maxZ-minZ));
- const tx=x=>360+(x-(minX+maxX)/2)*scale,tz=z=>239+(z-(minZ+maxZ)/2)*scale;
- ctx.fillStyle='#f9faf4';for(const [a,b,d,e] of plan.rects)ctx.fillRect(tx(a),tz(d),(b-a)*scale,(e-d)*scale);
- ctx.strokeStyle='#34443f';ctx.lineWidth=5;ctx.lineCap='square';for(const w of boundaries(plan.rects)){ctx.beginPath();if(w.axis==='x'){ctx.moveTo(tx(w.v),tz(w.a));ctx.lineTo(tx(w.v),tz(w.b));}else{ctx.moveTo(tx(w.a),tz(w.v));ctx.lineTo(tx(w.b),tz(w.v));}ctx.stroke();}
- ctx.strokeStyle='#17864a';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash([9,6]);
- for(const path of plan.paths){ctx.beginPath();path.forEach(([x,z],i)=>i?ctx.lineTo(tx(x),tz(z)):ctx.moveTo(tx(x),tz(z)));ctx.stroke();}ctx.setLineDash([]);
- for(const [i,[x,z]] of plan.doors.entries()){ctx.fillStyle='#267647';ctx.fillRect(tx(x)-13,tz(z)-6,26,8);ctx.fillStyle='#164c2b';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(id==='B02'?'出口':String(301+i),tx(x),tz(z)+22);}
- if(id==='B02'){ctx.strokeStyle='#bd853a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(tx(-1.3),tz(0));ctx.lineTo(tx(1.3),tz(0));ctx.stroke();ctx.fillStyle='#72521c';ctx.font='13px sans-serif';ctx.fillText('防火門',tx(0),tz(0)+16);}
- const [mx,mz]=plan.map;ctx.fillStyle='#be342b';ctx.beginPath();ctx.arc(tx(mx),tz(mz),7,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
- ctx.fillStyle='#f5f6ef';ctx.fillRect(0,410,720,70);ctx.fillStyle='#be342b';ctx.beginPath();ctx.arc(30,432,7,0,Math.PI*2);ctx.fill();ctx.textAlign='left';ctx.fillStyle='#28362f';ctx.font='16px sans-serif';ctx.fillText('現在位置',44,438);
- ctx.strokeStyle='#17864a';ctx.lineWidth=4;ctx.setLineDash([8,4]);ctx.beginPath();ctx.moveTo(190,432);ctx.lineTo(225,432);ctx.stroke();ctx.setLineDash([]);ctx.fillText('圖示為平時避難路線',240,438);ctx.font='14px sans-serif';ctx.fillText('火警時仍須依煙、熱及現場安全狀況判斷。',23,463);
+ const c=document.createElement('canvas');c.width=1080;c.height=720;
+ const g=c.getContext('2d');g.scale(1.5,1.5);
+ const font=' "Noto Sans TC","Microsoft JhengHei",sans-serif';
+ function text(s,x,y,px,color,align='left',weight=600){
+  g.font=weight+' '+px+'px'+font;g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';g.fillText(s,x,y);
+ }
+ const pine='#064d3b',ink='#223d35',green='#008458',red='#ca3b25';
+ g.fillStyle='#eff2eb';g.fillRect(0,0,720,480);
+ g.fillStyle=pine;g.fillRect(0,0,720,62);
+ text('逃生避難平面圖',22,31,29,'white');text('EVACUATION PLAN',696,33,16,'#d2eee0','right');
+ const low=k=>Math.min(...plan.rects.map(r=>r[k])),high=k=>Math.max(...plan.rects.map(r=>r[k]));
+ const scale=Math.min(606/(high(1)-low(0)),291/(high(3)-low(2)));
+ const tx=x=>360+(x-(low(0)+high(1))/2)*scale,tz=z=>240+(z-(low(2)+high(3))/2)*scale;
+ g.fillStyle='#fff';for(const [a,b,d,e] of plan.rects)g.fillRect(tx(a),tz(d),(b-a)*scale+.1,(e-d)*scale+.1);
+ g.strokeStyle=ink;g.lineWidth=4;g.lineCap='square';
+ for(const w of boundaries(plan.rects)){
+  g.beginPath();
+  if(w.axis==='x'){g.moveTo(tx(w.v),tz(w.a));g.lineTo(tx(w.v),tz(w.b));}
+  else{g.moveTo(tx(w.a),tz(w.v));g.lineTo(tx(w.b),tz(w.v));}
+  g.stroke();
+ }
+ g.lineWidth=3;g.lineCap='round';g.lineJoin='round';
+ for(const path of plan.paths){
+  g.strokeStyle=green;g.setLineDash([7,5]);g.beginPath();
+  path.forEach(([x,z],i)=>i?g.lineTo(tx(x),tz(z)):g.moveTo(tx(x),tz(z)));g.stroke();g.setLineDash([]);
+  for(let i=1;i<path.length;i++){
+   const [x,z]=path[i-1],[u,v]=path[i];if(Math.hypot(u-x,v-z)*scale<43)continue;
+   g.save();g.translate(tx((x+u)/2),tz((z+v)/2));g.rotate(Math.atan2(v-z,u-x));
+   g.fillStyle=green;g.beginPath();g.moveTo(9,0);g.lineTo(-6,-6);g.lineTo(-6,6);g.closePath();g.fill();g.restore();
+  }
+ }
+ for(const [i,[x,z]] of plan.doors.entries()){
+  const label=({A01:'門 '+(301+i),B03:'門 '+(301+i),A02:'安全梯'})[id]||'出口';
+  const side=id==='A04',sx=tx(x),sy=tz(z);
+  g.fillStyle=green;g.fillRect(sx-(side?4:14),sy-(side?14:4),side?8:28,side?28:8);
+  text(label,side?sx-Math.sign(x)*31:sx,side?sy-21:tz(low(2))-16,15,pine,'center');
+ }
+ for(const [x,z,label] of plan.labels||[])text(label,tx(x),tz(z)+14,17,ink,'center');
+ if(id==='B02'){
+  g.strokeStyle='#ba802d';g.lineWidth=5;g.beginPath();g.moveTo(tx(-1.3),tz(0));g.lineTo(tx(1.3),tz(0));g.stroke();
+  text('防火門',tx(1.5)+6,tz(0)+17,15,'#815618');
+ }
+ // The dot denotes where the posted plan is installed. It never tracks the player or a live hazard.
+ const [mx,mz]=plan.map;
+ function dot(x,y){g.fillStyle=red;g.beginPath();g.arc(x,y,8,0,Math.PI*2);g.fill();g.strokeStyle='white';g.lineWidth=2;g.stroke();}
+ dot(tx(mx),tz(mz)+3);
+ g.fillStyle='#d7dfd8';g.fillRect(0,407,720,1);
+ dot(32,429);text('現在位置',48,429,17,ink);
+ g.fillStyle=green;g.fillRect(177,426,25,6);text('平時避難路線',214,429,17,ink);
+ text('實際通行前，請留意沿途的煙與熱。',21,460,16,'#465752','left',500);
  return c;
 }
-function showMap(){if(!floorMap||state!=='playing')return;resetControls();mapOpen=true;const c=$('map-copy');c.getContext('2d').drawImage(floorMap.image,0,0);$('map-detail').classList.add('open');$('act').style.display='none';}
+function showMap(){if(!floorMap||state!=='playing')return;resetControls();mapOpen=true;const c=$('map-copy');c.getContext('2d').drawImage(floorMap.image,0,0);$('thought').textContent='';$('map-detail').classList.add('open');$('act').style.display='none';}
 function hideMap(){mapOpen=false;$('map-detail').classList.remove('open');}
 $('map-close').onclick=hideMap;
 function room(id){
- objects=[];walls=[];targets=[];puffs=[];fixtures=[];floorMap=null;
+ resetPrints();objects=[];walls=[];targets=[];puffs=[];fixtures=[];floorMap=null;
  const plan=plans[id];
  for(const [a,b,c,d] of plan.rects){box((a+b)/2,-.1,(c+d)/2,b-a,.2,d-c,colors.floor,1);box((a+b)/2,3.05,(c+d)/2,b-a,.1,d-c,colors.ceil,6);}
- for(const w of boundaries(plan.rects))corridorWall(w);
+ for(const w of boundaries(plan.rects)){
+  if(id==='A02'&&w.axis==='z'&&w.v===-4.5){
+   corridorWall({...w,b:3.3});corridorWall({...w,a:4.7});
+   box(4,2.62,-4.5,1.4,.76,.18,colors.wall,0,true);
+   box(4,.32,-4.5,1.4,.64,.18,colors.wall,0,true);
+  }else corridorWall(w);
+ }
  plan.lamps.forEach(([x,z],i)=>lamp(x,z,i));
- const [x,z,rot]=plan.map;const boardWidth=.82,boardHeight=.55;
- box(x,1.57,z,Math.abs(Math.sin(rot))>.5?.046:boardWidth,boardHeight,Math.abs(Math.sin(rot))>.5?boardWidth:.046,[.74,.78,.71],2);
- floorMap={x:x+Math.sin(rot)*.027,y:1.57,z:z+Math.cos(rot)*.027,rot,image:buildMap(plan,id),w:boardWidth-.018,h:boardHeight-.018};
- target(floorMap.x,1.57,floorMap.z,.38,'牆上貼著逃生避難平面圖。','查看逃生平面圖',showMap);
+ floorMap=board(plan,id);
 }
 function atmosphere(t){
  const p=plans[current],progress=Math.max(0,Math.min(1,1-remaining/levels[current].time)),severity=Math.min(.92,p.severity+idx*.045+progress*.10);
@@ -106,14 +171,18 @@ function atmosphere(t){
  return {severity,powers,ambient:.29-severity*.23,layerBase:3-(.12+severity*1.13),layerDensity:.35+severity*.86,haze:.014+severity*.029};
 }
 function target(x,y,z,r,txt,act,fn,enabled=()=>true){targets.push({x,y,z,r,txt,act,fn,enabled});}
-function door(x,z,bad,insulated=false){let material=insulated?colors.metal:colors.wood;box(x,1.2,z,1.63,2.42,.17,colors.frame,2);box(x,1.13,z+.10,1.45,2.24,.10,material,insulated?2:5,true);for(let dx of [-.755,.755])box(x+dx,1.16,z+.16,.055,2.33,.08,colors.frame,2);box(x,2.33,z+.16,1.57,.07,.08,colors.frame,2);box(x,0.055,z+.17,1.42,.08,.025,[.38,.40,.37],2);for(let y of [.34,1.85])box(x-.67,y,z+.18,.055,.13,.035,[.58,.59,.54],2);if(insulated){box(x-.38,2.10,z+.19,.28,.095,.10,[.50,.52,.49],2);box(x-.19,2.17,z+.22,.36,.025,.035,[.54,.56,.52],2)}else{for(let dx of [-.48,.48])box(x+dx,1.36,z+.159,.018,1.42,.018,[.34,.22,.14],5);for(let y of [.65,2.07])box(x,y,z+.159,.97,.018,.018,[.34,.22,.14],5)}box(x+.52,1.05,z+.18,.15,.052,.075,colors.brass,2);box(x+.53,1.05,z+.165,.07,.15,.026,colors.black,2);box(x,2.265,z+.17,1.40,.025,.02,colors.black,2);const go=()=>complete(!bad,bad?(insulated?[10,34,20]:[28,16,18]):[0,0,3]);target(x+.52,1.05,z+.23,.18,bad&&!insulated?'溫溫的。':'門把摸起來不燙。','穿過這道門',go);target(x,1.48,z+.18,.50,bad&&!insulated?'摸起來有點熱。':'摸起來不熱。','穿過這道門',go);target(x,2.28,z+.20,.27,bad?(insulated?'好像有一點煙滲進來……':'有煙滲入。'):'沒有煙。','穿過這道門',go);if(bad)for(let i=0;i<(insulated?12:32);i++)puffs.push({x:x-.65+Math.random()*1.3,y:2.29,z:z+.21,seed:Math.random(),size:insulated?.075:.15});}
-const levels={A01:{name:'兩扇門的溫度',time:40,reason:'一般門把或門板已有熱感、上方門縫滲煙，均是危險線索；不應只憑單一線索判斷安全。'},B03:{name:'同樣冰冷的門把',time:48,reason:'隔熱門扇與把手不熱，仍可能有火煙。上方門縫微量滲煙是本關關鍵線索。'},B02:{name:'身後的防火門',time:45,reason:'防火門被卡住會使火煙蔓延。已通過且可安全順手操作時，移除障礙物使其關閉；不可冒險折返火場。'}};
+function door(x,z,bad,insulated=false,interactive=true){let material=insulated?colors.metal:colors.wood;box(x,1.2,z,1.63,2.42,.17,colors.frame,2);box(x,1.13,z+.10,1.45,2.24,.10,material,insulated?2:5,true);for(let dx of [-.755,.755])box(x+dx,1.16,z+.16,.055,2.33,.08,colors.frame,2);box(x,2.33,z+.16,1.57,.07,.08,colors.frame,2);box(x,0.055,z+.17,1.42,.08,.025,[.38,.40,.37],2);for(let y of [.34,1.85])box(x-.67,y,z+.18,.055,.13,.035,[.58,.59,.54],2);if(insulated){box(x-.38,2.10,z+.19,.28,.095,.10,[.50,.52,.49],2);box(x-.19,2.17,z+.22,.36,.025,.035,[.54,.56,.52],2)}else{for(let dx of [-.48,.48])box(x+dx,1.36,z+.159,.018,1.42,.018,[.34,.22,.14],5);for(let y of [.65,2.07])box(x,y,z+.159,.97,.018,.018,[.34,.22,.14],5)}box(x+.52,1.05,z+.18,.15,.052,.075,colors.brass,2);box(x+.53,1.05,z+.165,.07,.15,.026,colors.black,2);box(x,2.265,z+.17,1.40,.025,.02,colors.black,2);if(!interactive)return;const go=()=>complete(!bad,bad?(insulated?[10,34,20]:[28,16,18]):[0,0,3]);target(x+.52,1.05,z+.23,.18,bad&&!insulated?'溫溫的。':'門把摸起來不燙。','穿過這道門',go);target(x,1.48,z+.18,.50,bad&&!insulated?'摸起來有點熱。':'摸起來不熱。','穿過這道門',go);target(x,2.28,z+.20,.27,bad?(insulated?'好像有一點煙滲進來……':'有煙滲入。'):'沒有煙。','穿過這道門',go);if(bad)for(let i=0;i<(insulated?12:32);i++)puffs.push({x:x-.65+Math.random()*1.3,y:2.29,z:z+.21,seed:Math.random(),size:insulated?.075:.15});}
+const levels={...extraLevels,A01:{name:'兩扇門的溫度',time:40,reason:'一般門把或門板已有熱感、上方門縫滲煙，均是危險線索；不應只憑單一線索判斷安全。'},B03:{name:'同樣冰冷的門把',time:48,reason:'隔熱門扇與把手不熱，仍可能有火煙。上方門縫微量滲煙是本關關鍵線索。'},B02:{name:'身後的防火門',time:45,reason:'防火門被卡住會使火煙蔓延。已通過且可安全順手操作時，移除障礙物使其關閉；不可冒險折返火場。'}};
 let run=[],idx=0,state='menu',B=0,R=0,V=0,remaining=0,report=[],seen=new Set(),newCount=0,px=0,pz=4,yaw=0,pitch=0,active=null,passed=false,closed=false,blocker=null,shut=null,independent='',noteUntil=0,last=performance.now(),keys={},move=[0,0],current='A01',badSide=0;
 try{seen=new Set(JSON.parse(localStorage.getItem('fireEscapeSeen')||'[]'))}catch(e){}
 function addSeen(id){if(!seen.has(id)){seen.add(id);newCount++;try{localStorage.setItem('fireEscapeSeen',JSON.stringify([...seen]))}catch(e){}}}
 function setup(id){
  resetControls();hideMap();current=id;room(id);[px,pz]=plans[id].spawn;yaw=0;pitch=0;passed=closed=false;blocker=shut=null;independent='';noteUntil=0;active=null;remaining=levels[id].time;addSeen(id);
- if(id==='A01'||id==='B03'){
+ $('thought').textContent='';$('act').style.display='none';
+ if(id==='A05')home();
+ else if(id==='A02')liftLobby();
+ else if(id==='A04')smokeFork();
+ else if(id==='A01'||id==='B03'){
   badSide=Math.random()<.5?-1:1;
   plans[id].doors.forEach(([x,z],i)=>door(x,z,badSide===(i===0?-1:1),id==='B03'));
  }else{
@@ -127,12 +196,81 @@ function setup(id){
  }
  $('stage').textContent=`測試 ${idx+1} / ${run.length} · ${id}`;hud();
 }
-function start(ids){run=ids;idx=0;B=R=V=0;report=[];newCount=0;state='playing';overlay.style.display='none';$('hud').style.display='block';setup(run[0]);last=performance.now()}
-function complete(ok,delta){if(state!=='playing')return;B=Math.min(100,B+delta[0]);R=Math.min(100,R+delta[1]);V=Math.min(85,V+delta[2]);report.push({id:current,ok,delta});if(B>=100||R>=100){finish('傷害過重・逃生失敗');return}if(++idx>=run.length){finish('測試路線完成');return}resetControls();state='transition';$('fade').style.opacity=ok?'0.13':'0.7';setTimeout(()=>{if(state!=='transition')return;$('fade').style.opacity='0';setup(run[idx]);state='playing';last=performance.now()},330)}
-function finish(title){hideMap();resetControls();state='result';$('hud').style.display='none';$('fade').style.opacity='0';overlay.style.display='flex';overlay.innerHTML=`<div class="panel"><div class="eyebrow">ESCAPE REPORT / 開發測試</div><h2>${title}</h2><p>身體：${B===0?"無明顯受傷":B<35?"輕度受傷":B<70?"行動受限":"重度受傷"}　・　呼吸：${R===0?"平穩":R<35?"急促":R<70?"呼吸困難":"嚴重呼吸困難"}</p><p>已蒐集 ${seen.size} / 18　・　本輪新增 ${newCount}　（目前可玩 3 個）</p><div class="report">${report.map(r=>`<div class="entry"><b class="${r.ok?'ok':'bad'}">${r.id} ${levels[r.id].name}　${r.timeout?'逾時':r.ok?'正確':'錯誤'}</b><br>${levels[r.id].reason}</div>`).join('')}</div><p><button id="again">返回測試選單</button></p><small>教育用途原型；傷害與倒數不代表真實火場生理數據。正式內容仍需審核。</small></div>`;$('again').onclick=menu;}
-function menu(){hideMap();resetControls();state='menu';$('hud').style.display='none';overlay.style.display='flex';overlay.innerHTML=`<div class="panel"><div class="eyebrow">NIWEI / DEVELOPMENT BUILD 0.0.5</div><h1>第十道出口</h1><p>火場逃生 · 3D 場景與煙層測試</p><p>觀察環境。作出選擇。不要讓時間耗盡。</p><div id="levels"><button id="all">開始三關測試</button><button data-id="A01">A01 一般門</button><button data-id="B02">B02 防火門</button><button data-id="B03">B03 隔熱門</button></div><small>手機：左搖桿移動，拖曳畫面任意空白處轉動視角，中央按鈕互動。電腦：WASD、方向鍵或拖曳畫面轉向，E 互動。<br>目前僅三個測試場景，非正式十關版本；走廊岔路、逃生平面圖、燈光與煙層測試中。<br><span id="asset-status">正在初始化 Three.js PBR…</span><br>材質來源：Poly Haven（CC0）</small></div>`;$('all').onclick=()=>start(['A01','B02','B03']);overlay.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>start([b.dataset.id]));updateAssetStatus();}
+function menu(){
+ hideMap();resetControls();state='menu';$('hud').style.display='none';overlay.style.display='flex';
+ const names={A05:'住家門廳',A01:'兩扇門的溫度',A02:'電梯還亮著',A04:'煙從轉角湧出',B02:'身後的防火門',B03:'同樣冰冷的門把'};
+ overlay.innerHTML=`<div class="panel lobby"><div class="eyebrow">NIWEI　/　測試版 0.0.6</div>
+  <h1>第十道出口</h1>
+  <div id="levels"><button id="all">開始六關挑戰　→</button>
+  ${testRoute.map(id=>`<button data-id="${id}"><span>${id}</span>${names[id]}</button>`).join('')}</div>
+  <small>左搖桿移動，滑動畫面轉頭，準星對準後按下互動鍵。<br>電腦可用 WASD 移動、滑鼠拖曳轉頭、E 互動。</small>
+  <small id="asset-status">正在載入場景…</small></div>`;
+ $('all').onclick=()=>prepareRun([...testRoute]);
+ overlay.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>prepareRun([b.dataset.id]));
+ updateAssetStatus();
+}
+let tutorialSeen=false,audioCtx=null;
+try{tutorialSeen=localStorage.getItem('fireEscapeIntro')==='1';}catch{}
+function prepareRun(ids){
+ if(ids[0]!=='A05'||tutorialSeen){start(ids);return;}
+ state='ready';
+ overlay.innerHTML='<div class="panel"><div class="eyebrow">操作教學</div><h2>進入火場前</h2><p>用左下搖桿移動，滑動畫面環顧四周。<br>靠近物件，將準星移到物件上，按下方按鈕互動。</p><p>轉角前方的牆上有平面圖。查看時倒數會繼續。</p><small>電腦可用 WASD、滑鼠拖曳及 E 鍵。</small><p><button id="begin">開始倒數</button> <button id="back">返回選單</button></p></div>';
+ $('begin').onclick=()=>{tutorialSeen=true;try{localStorage.setItem('fireEscapeIntro','1');}catch{}start(ids);};
+ $('back').onclick=menu;
+}
+function enableSound(){
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx??=new AC();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});}catch{}
+}
+function playCue(kind){
+ const a=audioCtx;if(!a||a.state!=='running')return;
+ function pulse(offset,seconds,freq,noise=false){
+  const t=a.currentTime+offset,amp=a.createGain();amp.gain.setValueAtTime(.0001,t);
+  amp.gain.exponentialRampToValueAtTime(noise?.24:.042,t+.035);
+  amp.gain.exponentialRampToValueAtTime(.0001,t+seconds);
+  amp.connect(a.destination);
+  let src;
+  if(noise){
+   const b=a.createBuffer(1,Math.ceil(a.sampleRate*seconds),a.sampleRate),data=b.getChannelData(0);
+   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+   src=a.createBufferSource();src.buffer=b;
+   const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=.85;src.connect(f);f.connect(amp);
+  }else{src=a.createOscillator();src.frequency.value=freq;src.connect(amp);}
+  src.start(t);src.stop(t+seconds);
+ }
+ if(kind==='lift'){pulse(0,.26,740);pulse(.14,.3,492);}
+ if(kind==='water'){pulse(0,.55,2600,true);pulse(.11,.43,1450,true);}
+ if(kind==='smoke'){pulse(0,.3,680,true);pulse(.19,.28,480,true);}
+}
+function start(ids){
+ enableSound();run=ids;idx=0;B=R=V=0;report=[];newCount=0;state='playing';
+ overlay.style.display='none';$('hud').style.display='block';setup(run[0]);last=performance.now();
+}
+function complete(ok,delta,chosen){
+ if(state!=='playing')return;
+ const pick=chosen||(current==='B02'?(ok?'移除障礙物後離開':'未關門就離開'):(ok?'通過未見異常的門':'通過有異常的門'));
+ B=Math.min(100,B+delta[0]);R=Math.min(100,R+delta[1]);V=Math.min(85,V+delta[2]);
+ report.push({id:current,ok,delta,pick});
+ if(B>=100||R>=100){finish('傷害過重・逃生失敗');return}
+ if(++idx>=run.length){finish(run.length===1?'單關測試完成':'六關挑戰完成');return}
+ resetControls();state='transition';$('act').style.display='none';$('thought').textContent='';
+ $('fade').style.background=ok?'#0b1411':current==='A02'?'#020403':current==='A04'?'#1d2021':'#8c4228';
+ $('fade').style.opacity=ok?'.46':'.91';
+ setTimeout(()=>{if(state!=='transition')return;$('fade').style.opacity='0';setup(run[idx]);state='playing';last=performance.now()},ok?330:540);
+}
+function finish(title){
+ hideMap();resetControls();state='result';$('hud').style.display='none';$('fade').style.opacity='0';overlay.style.display='flex';
+ overlay.innerHTML=`<div class="panel"><div class="eyebrow">逃生紀錄</div><h2>${title}</h2>
+ <p>正確 ${report.filter(r=>r.ok).length} / ${report.length}　已蒐集 ${seen.size} / 18　新增 ${newCount}</p>
+ <small>身體　${B===0?'無明顯受傷':B<35?'輕度受傷':B<70?'行動受限':'重度受傷'}　呼吸　${R===0?'平穩':R<35?'急促':R<70?'呼吸困難':'嚴重呼吸困難'}</small>
+ <div class="report">${report.map(r=>`<div class="entry"><b class="${r.ok?'ok':'bad'}">${r.id} ${levels[r.id].name}　${r.timeout?'逾時':r.ok?'正確':'錯誤'}</b><br>你的選擇　${r.pick||'未作決策'}<br>${levels[r.id].reason}</div>`).join('')}</div>
+ <p><button id="again">返回測試選單</button></p><small>目前開放 6 個場景。遊戲倒數與傷害無法推算真實火場的生存時間。</small></div>`;
+ $('again').onclick=menu;
+}
 function hud(){const q=Math.max(0,Math.min(1,B/100));const rgb=(a,b)=>a.map((x,i)=>Math.round(x+(b[i]-x)*q)).join(",");const st=$('move').style;st.setProperty("--inj-rim",`rgba(${rgb([225,233,232],[255,48,35])},${.31+.56*q})`);st.setProperty("--inj-base",`rgba(${rgb([20,26,25],[112,10,8])},${.21+.38*q})`);st.setProperty("--inj-knob",`rgba(${rgb([227,235,228],[235,32,22])},${.15+.63*q})`);st.setProperty("--inj-edge",`rgba(${rgb([219,231,229],[255,80,63])},${.51+.44*q})`);st.setProperty("--inj-glow",`rgba(255,44,25,${.45*q})`);$('time').textContent='00:'+String(Math.max(0,Math.ceil(remaining))).padStart(2,'0');$('time').style.color=remaining<8?'#f2a282':'#e5e9de';canvas.style.filter=`blur(${V*.025}px)`;}
-function blocked(x,z){const r=.26;return walls.some(o=>o.visible&&o.y+o.h/2>.3&&o.y-o.h/2<1.65&&Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r)}
+function blocked(x,z){
+ // A04 choices are made on the safe side of the smoke.
+ if(current==='A04'&&Math.abs(x)>1.94)return true;
+ const r=.26;return walls.some(o=>o.visible&&o.y+o.h/2>.3&&o.y-o.h/2<1.65&&Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r)}
 function cameraShake(t){return R/100*Math.sin(t*7)*Math.pow(Math.max(0,Math.sin(t*1.5)),7)*.035}function direction(){let s=cameraShake(performance.now()/1000),y=yaw+s,p=pitch+s;return [Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p)]}
 // Ray test on solid, visible collision geometry prevents selecting objects around a corner.
 function targetVisible(t){
@@ -145,9 +283,13 @@ function targetVisible(t){
  }
  return true;
 }
-function select(){if(mapOpen){active=null;return;}let d=direction(),best=null,score=Infinity;for(const t of targets){if(!t.enabled()||!targetVisible(t))continue;let q=[t.x-px,t.y-1.65,t.z-pz],len=Math.hypot(...q);if(len>2.5||len<.02)continue;let proj=q.reduce((a,x,i)=>a+x*d[i],0);if(proj<=0)continue;let off=Math.sqrt(Math.max(0,len*len-proj*proj)),allow=t.r*(1-V*.006);if(off<=allow){let s=off/allow+len*.04;if(s<score){best=t;score=s}}}active=best;$('thought').textContent=performance.now()<noteUntil?independent:best?best.txt:'';$('act').textContent=best?best.act:'';$('act').style.display=best&&best.act?'block':'none';}
-function interact(){if(state==='playing'&&!mapOpen&&active&&active.fn&&active.enabled()&&targetVisible(active)){let t=active;t.fn();active=null;}}
-$('act').onclick=interact;$('pause').onclick=()=>{if(state!=='playing')return;hideMap();resetControls();state='paused';overlay.style.display='flex';overlay.innerHTML='<div class="panel"><h2>測試暫停</h2><button id="resume">繼續</button> <button id="quit">返回選單</button></div>';$('resume').onclick=()=>{state='playing';overlay.style.display='none';last=performance.now()};$('quit').onclick=menu;};window.addEventListener('keydown',e=>{if(mapOpen){if(e.code==='Escape'||e.code==='KeyE')hideMap();e.preventDefault();return;}keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)interact();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);// Each control owns a separate pointer so two-finger play works without conflicts.
+function select(){if(mapOpen){active=null;return;}let d=direction(),best=null,score=Infinity;for(const t of targets){if(!t.enabled()||!targetVisible(t))continue;let q=[t.x-px,t.y-1.65,t.z-pz],len=Math.hypot(...q);if(len>2.5||len<.02)continue;let proj=q.reduce((a,x,i)=>a+x*d[i],0);if(proj<=0)continue;let off=Math.sqrt(Math.max(0,len*len-proj*proj)),allow=t.r*(1-V*.006);if(off<=allow){let s=off/allow+len*.04;if(s<score){best=t;score=s}}}active=best;$('thought').textContent=performance.now()<noteUntil?independent:best?best.txt:current==='A04'&&Math.abs(px)>1.75?'轉頭看向走廊，再決定方向。':'';$('act').textContent=best?best.act:'';$('act').style.display=best&&best.act?'block':'none';}
+function interact(){
+ if(state!=='playing'||mapOpen||!active||remaining<=(performance.now()-last)/1000)return;
+ const t=active;select();if(t!==active)return;
+ active=null;$('act').style.display='none';t.fn();
+}
+$('act').onclick=interact;$('pause').onclick=()=>{if(state!=='playing')return;hideMap();resetControls();state='paused';overlay.style.display='flex';overlay.innerHTML='<div class="panel"><h2>測試暫停</h2><button id="resume">繼續</button> <button id="quit">返回選單</button></div>';$('resume').onclick=()=>{state='playing';overlay.style.display='none';last=performance.now()};$('quit').onclick=menu;};window.addEventListener('keydown',e=>{if(mapOpen){if(e.code==='Escape'||e.code==='KeyE'&&!e.repeat)hideMap();e.preventDefault();return;}keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)interact();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);// Each control owns a separate pointer so two-finger play works without conflicts.
 function movementStick(el){
  let pid=null;
  function update(e){const r=el.getBoundingClientRect(),rad=r.width*.36;let x=(e.clientX-r.left-r.width/2)/rad,y=(e.clientY-r.top-r.height/2)/rad,l=Math.hypot(x,y);if(l>1){x/=l;y/=l}el.firstElementChild.style.transform=`translate(${x*rad}px,${y*rad}px)`;move=[x,y];}
@@ -172,11 +314,43 @@ function mult(a,b){let c=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<
 function view(x,y,z,ya,pi){let f=[Math.sin(ya)*Math.cos(pi),Math.sin(pi),-Math.cos(ya)*Math.cos(pi)],r=[Math.cos(ya),0,Math.sin(ya)],u=[-Math.sin(ya)*Math.sin(pi),Math.cos(pi),Math.cos(ya)*Math.sin(pi)];let dot=(a)=>a[0]*x+a[1]*y+a[2]*z;return [r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r),-dot(u),dot(f),1]}
 function draw(verts,c,k){gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STREAM_DRAW);gl.uniform3fv(U.color,c);gl.uniform1f(U.kind,k);gl.drawArrays(gl.TRIANGLES,0,verts.length/6)}
 function smokeQuad(x,y,z,w,h){const c=Math.cos(yaw),s=Math.sin(yaw),a=[];for(const uv of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])a.push(x+uv[0]*w*.5*c,y+uv[1]*h*.5,z+uv[0]*w*.5*s,uv[0],uv[1],0);return a}
-function renderLegacy(t,env){let w=Math.max(1,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.5))),h=Math.max(1,Math.round(canvas.clientHeight*Math.min(devicePixelRatio,1.5)));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(.13,.15,.13,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let shake=cameraShake(t);let m=mult(perspective(1.12,w/h,.05,35),view(px,1.65,pz,yaw+shake,pitch+shake));gl.uniformMatrix4fv(U.vp,false,m);gl.uniform3f(U.eye,px,1.65,pz);gl.uniform1f(U.t,t);gl.uniform1f(U.smoke,R/100);gl.uniform1f(U.layerBase,env.layerBase);gl.uniform1f(U.layerDensity,env.layerDensity);gl.uniform1f(U.ambient,env.ambient);const lightData=new Float32Array(32);fixtures.forEach((f,i)=>lightData.set([f.x,f.y,f.z,env.powers[i]*1.45],i*4));gl.uniform4fv(U['lights[0]'],lightData);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(an,3,gl.FLOAT,false,24,12);for(let o of objects)if(o.visible){gl.uniform1f(U.fixturePower,o.lamp!==undefined?env.powers[o.lamp]:1);draw(o.verts,o.c,o.kind);}gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let o of [...puffs].sort((a,b)=>Math.hypot(b.x-px,b.z-pz)-Math.hypot(a.x-px,a.z-pz))){let q=(t*.24+o.seed)%1,sz=o.size*(2.2+q*4.4);draw(smokeQuad(o.x+Math.sin(q*4+o.seed)*.12,o.y+q*.32,o.z+q*.30,sz*1.5,sz),[.23,.23,.21],4)}gl.depthMask(true);gl.disable(gl.BLEND);}
+// Render the same generated wall graphics without the remote renderer.
+// UV data shares the normal attribute. All signs are opaque, depth-tested quads.
+const printCache=new Map();
+function resetPrints(){
+ for(const tex of printCache.values())gl.deleteTexture(tex);
+ printCache.clear();posters=[];
+}
+function drawPrint(p,bindOnly=false){
+ let tex=printCache.get(p);
+ if(!tex){
+  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,p.image);
+  printCache.set(p,tex);
+  const dx=Math.cos(p.rot)*p.w,dz=-Math.sin(p.rot)*p.w;
+  p.vertices=[];
+  for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+   p.vertices.push(p.x+(u-.5)*dx,p.y+(v-.5)*p.h,p.z+(u-.5)*dz,u,v,0);
+  }
+ }else gl.bindTexture(gl.TEXTURE_2D,tex);
+ if(!bindOnly)draw(p.vertices,colors.white,8);
+}
+function renderLegacy(t,env){let w=Math.max(1,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.5))),h=Math.max(1,Math.round(canvas.clientHeight*Math.min(devicePixelRatio,1.5)));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(.13,.15,.13,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let shake=cameraShake(t);let m=mult(perspective(1.12,w/h,.05,35),view(px,1.65,pz,yaw+shake,pitch+shake));gl.uniformMatrix4fv(U.vp,false,m);gl.uniform3f(U.eye,px,1.65,pz);gl.uniform1f(U.t,t);gl.uniform1f(U.smoke,R/100);gl.uniform1f(U.layerBase,env.layerBase);gl.uniform1f(U.layerDensity,env.layerDensity);gl.uniform1f(U.ambient,env.ambient);const lightData=new Float32Array(32);fixtures.forEach((f,i)=>lightData.set([f.x,f.y,f.z,env.powers[i]*1.17],i*4));gl.uniform4fv(U['lights[0]'],lightData);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(an,3,gl.FLOAT,false,24,12);if(!printCache.size)drawPrint(floorMap,true);gl.enable(gl.CULL_FACE);for(let o of objects)if(o.visible){gl.uniform1f(U.fixturePower,o.lamp!==undefined?env.powers[o.lamp]:1);draw(o.verts,o.c,o.kind);}
+ gl.disable(gl.CULL_FACE);for(const p of posters)drawPrint(p);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+ if(current==='A04')for(let i=0;i<42;i++){
+  const b=billow(i,t);draw(smokeQuad(b.x,b.y,b.z,b.size*1.2,b.size),[b.alpha,0,0],9);
+ }
+ for(let o of [...puffs].sort((a,b)=>Math.hypot(b.x-px,b.z-pz)-Math.hypot(a.x-px,a.z-pz))){let q=(t*.24+o.seed)%1,sz=o.size*(2.2+q*4.4);draw(smokeQuad(o.x+Math.sin(q*4+o.seed)*.12,o.y+q*.32,o.z+q*.30,sz*1.5,sz),[.23,.23,.21],4)}gl.depthMask(true);gl.disable(gl.BLEND);}
 let visual=null,visualState='loading';
 function updateAssetStatus(){const el=$('asset-status');if(!el)return;if(visual){const a=visual.status();el.textContent='Three.js PBR · Poly Haven '+a.loaded+'/9 貼圖'+(a.failed?'（'+a.failed+' 張未載入，使用備援）':'');}else el.textContent=visualState==='fallback'?'外部引擎未載入：目前使用 WebGL 備援':'正在初始化 Three.js PBR…';}
-async function initVisual(){try{const m=await import('./renderer.js');visual=await m.createVisual(canvas);visual.activate();visualState='ready';updateAssetStatus();}catch(e){visualState='fallback';console.warn('PBR renderer unavailable',e);updateAssetStatus();}}
-function render(t){const env=atmosphere(t);if(visual){try{visual.render({objects,puffs,fixtures,floorMap,doors:plans[current].doors,env,px,pz,yaw,pitch,shake:cameraShake(t),R,V,id:current,t});return;}catch(e){console.warn('PBR frame failed; using WebGL fallback',e);visual.dispose();visual=null;visualState='fallback';updateAssetStatus();}}renderLegacy(t,env);}
+async function initVisual(){try{const m=await import('./renderer.js?v=0.0.6');visual=await m.createVisual(canvas);visual.activate();visualState='ready';updateAssetStatus();}catch(e){visualState='fallback';console.warn('PBR renderer unavailable',e);updateAssetStatus();}}
+function render(t){const env=atmosphere(t);if(visual){try{visual.render({objects,puffs,fixtures,posters,billow,doors:plans[current].doors,env,px,pz,yaw,pitch,shake:cameraShake(t),R,V,id:current,t});return;}catch(e){console.warn('PBR frame failed; using WebGL fallback',e);visual.dispose();visual=null;visualState='fallback';updateAssetStatus();}}renderLegacy(t,env);}
 function frame(now){let elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.05,elapsed);last=now;if(state==='playing'){remaining-=elapsed;if(!mapOpen){let turn=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.8*dt,tilt=((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*1.4*dt;yaw+=turn;pitch=Math.max(-1.25,Math.min(1.25,pitch+tilt));let mx=move[0]+(keys.KeyD?1:0)-(keys.KeyA?1:0),my=-move[1]+(keys.KeyW?1:0)-(keys.KeyS?1:0),len=Math.max(1,Math.hypot(mx,my));let speed=3*(1-.4*B/100)*dt;let dx=(Math.cos(yaw)*mx+Math.sin(yaw)*my)*speed/len,dz=(Math.sin(yaw)*mx-Math.cos(yaw)*my)*speed/len;if(!blocked(px+dx,pz))px+=dx;if(!blocked(px,pz+dz))pz+=dz;if(current==='B02'&&!passed&&pz<-.60){passed=true;independent='留著門好嗎？';noteUntil=now+2500}}if(remaining<=0){report.push({id:current,ok:false,timeout:true,delta:[0,0,0]});finish('錯失逃生時機')}else{select();hud()}}render(now/1000);requestAnimationFrame(frame)}
 room('A01');plans.A01.doors.forEach(([x,z],i)=>door(x,z,i===1));[px,pz]=plans.A01.spawn;remaining=levels.A01.time;menu();requestAnimationFrame(frame);void initVisual();
 </script></body></html>
