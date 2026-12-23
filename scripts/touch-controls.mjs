@@ -40,7 +40,10 @@ export async function checkTouchControls(page){
  assert.equal((await snap()).drag,false,'releasing touches must stop looking');
  assert.deepEqual((await snap()).move,[0,0],'released movement should stop');
  await gesture('touchStart',[point(6,width*.65,height*.45)]);
+ // CDP can acknowledge cancellation before Chromium delivers pointercancel.
+ await page.waitForFunction(()=>lookDrag!==null,null,{timeout:3000});
  await gesture('touchCancel',[]);
+ await page.waitForFunction(()=>lookDrag===null,null,{timeout:3000});
  assert.equal((await snap()).drag,false,'cancelled view touch must clear pointer state');
  // The pause button is an actual HUD control, not a camera-drag hotspot.
  await page.locator('#pause').tap();

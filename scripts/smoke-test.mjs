@@ -61,6 +61,21 @@ try{
     px=-5.85*side;updateGuide(1);
     return [near,muted,resumed,!guideSource];
    }),[true,true,true,true]);
+   // Run real audio and check the case where the door prompt, thought and PA subtitle coexist.
+   await page.evaluate(()=>{
+    const side=Math.sign(guideSpeaker.x);
+    px=5.28*side;pz=0;yaw=side*Math.PI/2;pitch=.12;remaining=25;select();
+   });
+   await page.waitForFunction(()=>{
+    if($('voice-caption').textContent!=='緊急出口在這裡'||!$('thought').textContent)return false;
+    const rect=id=>$(id).getBoundingClientRect();
+    const pa=rect('voice-caption'),reticle=rect('cross'),thought=rect('thought'),button=rect('act');
+    return rect('stage').bottom<pa.top&&pa.left>0&&pa.right<innerWidth&&pa.bottom<reticle.top&&
+     reticle.bottom<thought.top&&thought.bottom<button.top&&button.height>0;
+   },null,{timeout:10000});
+   await shot('B06-voice-and-thought');
+   await page.waitForFunction(()=>!$('voice-caption').textContent&&!!$('thought').textContent,null,{timeout:7000});
+   await page.waitForFunction(()=>!!$('voice-caption').textContent,null,{timeout:7000});
   }
   const views={
    A05:[[-2.9,1.5,0,-.12],[2.7,1.45,0,0]],

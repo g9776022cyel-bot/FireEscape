@@ -98,9 +98,30 @@ const result=vm.runInContext(`(()=>{
   assert(signalling.gain<on&&faces.find(p=>!p.guide).gain===undefined,'only active lens should pulse');
   assert(clearPath([[0,7.65],[0,0],[chosen*5.9,0]]),'ward route');
   aim(good*5.9,0,-good*Math.PI/2);updateGuide(1);
-  assert($('voice-caption').textContent==='緊急出口在這裡','caption independent of aim');
-  aim(chosen*5.9,0,chosen*Math.PI/2);updateGuide(1);
+  const caption=()=>$('voice-caption').textContent;
+  assert(!caption(),'caption before first spoken word');
+  updateGuide(1.5);
+  assert(caption()==='緊急出口在這裡','caption independent of aim');
+  aim(chosen*5.9,0,chosen*Math.PI/2);updateGuide(1.6);
   assert(!!$('voice-caption').textContent===(chosen===good),'caption at wrong door');
+  if(chosen===good){
+   assert(caption()&&$('thought').textContent==='標示燈旁有個喇叭。','speech overwrote thoughts');
+   updateGuide(3.9);assert(!caption(),'silent gap');
+   updateGuide(5.6);assert(caption()==='緊急出口在這裡','second call missing');
+   const t0=37.8;
+   guideBuffer={duration:4.01};
+   const noop=()=>{};let started;
+   const node={connect:()=>node,disconnect:noop,start:t=>started=t,stop:noop,gain:{setTargetAtTime:noop}};
+   audioCtx={state:'running',currentTime:t0,createBufferSource:()=>node,createGain:()=>node};
+   updateGuide(7);assert(started===t0&&!caption(),'audio clock did not start in sync');
+   for(const offset of [.45,1.6,2.55,4.55,8.54,18.68]){
+    audioCtx.currentTime=t0+offset;updateGuide(8);assert(caption()==='緊急出口在這裡','caption drift');
+   }
+   px=good*4.2;updateGuide(8);assert(!caption(),'caption outside 2.5 m');
+   px=good*5.9;updateGuide(8);assert(caption(),'no caption on passing during speech');
+   audioCtx.currentTime=t0+19.22;updateGuide(8);assert(!caption(),'caption stuck after speech');
+   stopGuide();audioCtx=null;guideBuffer=null;
+  }
   assert(active?.act==='穿過這道門','same B06 prompt');interact();
   assert(state==='result'&&!$('voice-caption').textContent&&[B,R,V].join()===(chosen===good?'0,0,3':'0,30,18'),'ward result');
  }

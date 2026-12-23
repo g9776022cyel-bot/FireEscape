@@ -169,7 +169,7 @@ function wardJunction(){
   }
   const lens=exitFixture(s*7.41,0,rot,true,good);
   if(good)guideSpeaker=lens.speaker;
-  target(x-s*.20,1.44,0,.78,'','穿過這道門',()=>{
+  target(x-s*.20,1.44,0,.78,'標示燈旁有個喇叭。','穿過這道門',()=>{
    if(!good)playCue('smoke');
    complete(good,good?[0,0,3]:[0,30,18],good?'通過閃滅並播音的出口':'通過常亮無聲的出口');
   });

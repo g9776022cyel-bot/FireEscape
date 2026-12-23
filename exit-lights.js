@@ -116,6 +116,15 @@ function exitFixture(x,z,rot=0,voice=false,guide=false){
 // The sound origin belongs to the grille, not to the door centre or the player's gaze.
 let guideSpeaker=null,guideBuffer=null,guidePending=false,guideSource=null;
 let guideMuted=false,guideGain=null,guidePan=null;
+let guideStartedAt=null, silentStartedAt=null;
+// B06-this-way.mp3 is one 4 s loop. Keep the whole caption across the short
+// pause between "Emergency exit" and "This way", then clear it until the next call.
+function showGuideCaption(distance,elapsed,period){
+ const phase=elapsed%period;
+ const text=distance<=2.5&&phase>=.32&&phase<2.80?'緊急出口在這裡':'';
+ const el=$('voice-caption');
+ if(el.textContent!==text)el.textContent=text;
+}
 const lowFlash=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 function guideLevel(distance){
  const u=Math.max(0,Math.min(1,(10-distance)/9));
@@ -151,9 +160,11 @@ function stopGuideAudio(){
  if(!guideSource)return;
  guideSource.stop();guideSource.disconnect();guideGain.disconnect();guidePan?.disconnect();
  guideSource=guideGain=guidePan=null;
+ guideStartedAt=null;
 }
 function stopGuide(){
  stopGuideAudio();
+ silentStartedAt=null;
  $('voice-caption').textContent='';
 }
 function updateGuide(t){
@@ -162,12 +173,16 @@ function updateGuide(t){
  if(state!=='playing'||document.hidden){stopGuide();return;}
  const dx=guideSpeaker.x-px,dz=guideSpeaker.z-pz;
  const distance=Math.hypot(dx,dz,guideSpeaker.y-1.65);
- const caption=distance<=2.5?'緊急出口在這裡':'';
- if($('voice-caption').textContent!==caption)$('voice-caption').textContent=caption;
  const volume=guideLevel(distance);
- if(!volume||guideMuted||!guideBuffer||audioCtx?.state!=='running'){
-  stopGuideAudio();return;
+ if(!volume){stopGuide();return;}
+ if(guideMuted||!guideBuffer||audioCtx?.state!=='running'){
+  // Keep the same visual cue for muted devices or missing audio.
+  stopGuideAudio();
+  silentStartedAt??=t;
+  showGuideCaption(distance,t-silentStartedAt,4);
+  return;
  }
+ silentStartedAt=null;
  if(!guideSource){
   guideSource=audioCtx.createBufferSource();guideSource.buffer=guideBuffer;guideSource.loop=true;
   guideGain=audioCtx.createGain();guideGain.gain.value=0;
@@ -175,8 +190,11 @@ function updateGuide(t){
   guideSource.connect(guideGain);
   if(guidePan)guideGain.connect(guidePan).connect(audioCtx.destination);
   else guideGain.connect(audioCtx.destination);
-  guideSource.start();
+  guideStartedAt=audioCtx.currentTime;
+  guideSource.start(guideStartedAt);
  }
+ // The audio clock follows looping even when a slow phone skips animation frames.
+ showGuideCaption(distance,audioCtx.currentTime-guideStartedAt,guideBuffer.duration);
  guideGain.gain.setTargetAtTime(volume,audioCtx.currentTime,.045);
  guidePan?.pan.setTargetAtTime(guideDirection(dx,dz,yaw),audioCtx.currentTime,.035);
 }
