@@ -45,3 +45,26 @@ jobs:
             dist/
             test-output/
           if-no-files-found: warn
+
+  check-english-guide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Transcribe the packaged English guide locally without a prompt
+        env:
+          HF_HUB_DISABLE_XET: "1"
+          HF_HUB_DISABLE_TELEMETRY: "1"
+        run: |
+          python3 -m venv "$RUNNER_TEMP/voice"
+          source "$RUNNER_TEMP/voice/bin/activate"
+          pip install --quiet --only-binary=:all: faster-whisper==1.2.1
+          python3 - <<'PY'
+          from faster_whisper import WhisperModel
+          import re
+          model = WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=2)
+          pieces, _ = model.transcribe("audio/B06-this-way.mp3", language="en", beam_size=5, temperature=0.0)
+          result = " ".join(s.text.strip() for s in pieces)
+          print("Unprompted transcript", result, flush=True)
+          assert re.findall(r"[a-z]+", result.lower()) == ["emergency", "exit", "this", "way"]
+          PY

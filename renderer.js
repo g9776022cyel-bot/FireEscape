@@ -66,12 +66,12 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.10,.105,.10),min(.93,fireAlpha));
  function geometry(o){let g=new T.BoxGeometry(o.w,o.h,o.d);let p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;let group=o.kind===1?'floor':o.kind===5?'wood':o.kind===0?'wall':null;
  if(group){let scale=assets[group].scale;for(let i=0;i<p.count;i++){let x=p.getX(i)+o.x,y=p.getY(i)+o.y,z=p.getZ(i)+o.z;let a,b;if(Math.abs(n.getY(i))>.5){a=x;b=z;}else if(Math.abs(n.getX(i))>.5){a=z;b=y;}else{a=x;b=y;}u.setXY(i,a/scale,b/scale);}}
  return g;}
- const world=new T.Group();scene.add(world);let source=null,meshPairs=[],smokeSprites=[],extra=[];
+ const world=new T.Group();scene.add(world);let source=null,meshPairs=[],smokeSprites=[],extra=[],guideLight=null;
  function box(x,y,z,w,h,d,color,metalness=0){const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,roughness:.64,metalness}));m.position.set(x,y,z);smokeMaterial(m.material);m.castShadow=true;m.receiveShadow=true;world.add(m);extra.push(m);return m;}
  function label(text,w,h,fg,bg,x,y,z,rot=0){const c=document.createElement('canvas');c.width=512;c.height=256;const a=c.getContext('2d');a.fillStyle=bg;a.fillRect(0,0,512,256);a.strokeStyle='#b0b2a5';a.lineWidth=8;a.strokeRect(7,7,498,242);a.fillStyle=fg;a.font='bold 69px sans-serif';a.textAlign='center';a.textBaseline='middle';a.fillText(text,256,128,470);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,roughness:.55}));smokeMaterial(m.material);m.position.set(x,y,z);m.rotation.y=rot;world.add(m);extra.push(m);}
  function smokeTexture(){const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');let seed=437;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};for(let i=0;i<48;i++){let a=rnd()*6.283,r=rnd()*38,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r,s=12+rnd()*24;let grad=ctx.createRadialGradient(x,y,0,x,y,s);grad.addColorStop(0,'rgba(255,255,255,.25)');grad.addColorStop(.55,'rgba(255,255,255,.13)');grad.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=grad;ctx.fillRect(x-s,y-s,s*2,s*2);}ctx.globalCompositeOperation='destination-in';let mask=ctx.createRadialGradient(64,64,8,64,64,63);mask.addColorStop(0,'white');mask.addColorStop(.65,'rgba(255,255,255,.85)');mask.addColorStop(1,'transparent');ctx.fillStyle=mask;ctx.fillRect(0,0,128,128);return new T.CanvasTexture(c);}
  const smokeTex=smokeTexture();
- function rebuild(objects,puffs,fixtures,posters,doors,id){for(const l of pointLights)scene.remove(l);pointLights.length=0;for(const [o,m] of meshPairs){world.remove(m);m.geometry.dispose();if(o.kind===7)m.material.dispose();}for(const m of extra){world.remove(m);m.geometry.dispose();if(m.material.map)m.material.map.dispose();m.material.dispose();}for(const sp of smokeSprites){scene.remove(sp);sp.material.dispose();}meshPairs=[];extra=[];smokeSprites=[];
+ function rebuild(objects,puffs,fixtures,posters,doors,id){for(const l of pointLights)scene.remove(l);pointLights.length=0;for(const [o,m] of meshPairs){world.remove(m);m.geometry.dispose();if(o.kind===7)m.material.dispose();}for(const m of extra){world.remove(m);m.geometry.dispose();if(m.material.map)m.material.map.dispose();m.material.dispose();}for(const sp of smokeSprites){scene.remove(sp);sp.material.dispose();}meshPairs=[];extra=[];smokeSprites=[];guideLight=null;
  for(const o of objects){let m=new T.Mesh(geometry(o),mat(o));m.position.set(o.x,o.y,o.z);m.receiveShadow=true;m.castShadow=o.kind!==3&&o.h<2.8&&o.y>.15;world.add(m);meshPairs.push([o,m]);}
  // Light bulbs and physical fixture positions are defined by the same floor layout as collision.
  for(const f of fixtures){const l=new T.PointLight(0xfff1da,15,6.4,2);l.position.set(f.x,f.y,f.z);scene.add(l);pointLights.push(l);}
@@ -79,6 +79,7 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.10,.105,.10),min(.93,fireAlpha));
  for(const p of posters){
   const tex=new T.CanvasTexture(p.image);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   const mat=smokeMaterial(new T.MeshBasicMaterial({map:tex,toneMapped:false}));
+  if(p.guide)guideLight={panel:p,material:mat};
   const m=new T.Mesh(new T.PlaneGeometry(p.w,p.h),mat);m.position.set(p.x,p.y,p.z);m.rotation.y=p.rot;world.add(m);extra.push(m);
  }
  const n=id==='A04'?42:id==='B03'?20:44;
@@ -86,6 +87,7 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.10,.105,.10),min(.93,fireAlpha));
  source=objects;}
  let w=0,h=0;
  function render({objects,puffs,fixtures,posters,billow,doors,env,px,pz,yaw,pitch,shake,R,V,id,t}){if(source!==objects)rebuild(objects,puffs,fixtures,posters,doors,id);
+ if(guideLight)guideLight.material.color.setScalar(Math.pow(guideLight.panel.gain,2.2));
  smokeUniforms.base.value=env.layerBase;smokeUniforms.density.value=env.layerDensity;smokeUniforms.clock.value=t;
  hemi.intensity=.78-env.severity*.53;
  pointLights.forEach((l,i)=>l.intensity=.12+23*env.powers[i]);

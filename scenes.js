@@ -2,6 +2,9 @@
 // Shared scene geometry for the Three.js and WebGL renderers (metres).
 const testRoute=['A05','A01','A02','A04','B02','B03'];
 const extraPlans={
+ B06:{rects:[[-1.5,1.5,1.5,9],[-7.5,7.5,-1.5,1.5]],spawn:[0,7.65],
+  doors:[[-7.31,0],[7.31,0]],lamps:[[0,6.4],[0,3],[0,0],[-3,0],[3,0],[-6.2,0],[6.2,0]],
+  map:[0,-1.36],paths:[[[0,7.65],[0,0],[-7.31,0]],[[0,0],[7.31,0]]],severity:.35},
  A05:{rects:[[-1.5,1.5,2,7],[-4.5,4.5,-1,2]],spawn:[0,5.6],
   doors:[[3,-.78]],lamps:[[0,4.6],[0,.6],[-3,.5],[3,.5]],map:[0,-.86],
   paths:[[[0,5.6],[0,.5],[3,.5],[3,-.65]]],labels:[[-3,-.7,'浴室']],severity:.045},
@@ -13,6 +16,7 @@ const extraPlans={
   paths:[[[0,6.6],[0,0],[-7.8,0]],[[0,0],[7.8,0]]],severity:.29}
 };
 const extraLevels={
+ B06:{name:'會說話的出口',time:25,reason:'本關兩盞都是聲光型出口標示燈。常亮、無聲的那一側，避難方向的偵煙探測器已動作，燈具停止閃滅及音聲引導。一般型出口標示燈常亮，不能據此推斷門後有煙。'},
  A05:{name:'濕毛巾的誘惑',time:30,reason:'本關門外通道仍可通行，應立即離開。濕毛巾無法有效阻隔一氧化碳，去浴室找毛巾會耽誤逃生。'},
  A02:{name:'電梯還亮著',time:30,reason:'普通電梯即使還亮著，也可能停電受困。這裡的安全梯通往下層，沒有火煙，可由此往下、往外逃生。'},
  A04:{name:'煙從轉角湧出',time:30,reason:'本關另一邊有清楚可見的替代出口。不要穿越濃煙。若兩側都被火煙阻斷，應尋找相對安全的空間關門避難並打 119 求救。'}
@@ -36,19 +40,6 @@ function board(plan,id){
  const p=poster(x,1.61,z+.045,1.32,.88,buildMap(plan,id));
  target(x,p.y,p.z,.55,'牆上貼著逃生避難平面圖。','查看逃生平面圖',showMap);
  return p;
-}
-function routeSign(x,y,z,rot=0,caption='安全出口'){
- const c=document.createElement('canvas');c.width=600;c.height=160;
- const g=c.getContext('2d');g.fillStyle='#053e32';g.fillRect(0,0,600,160);
- g.fillStyle='#edf9e7';g.fillRect(8,8,584,144);g.fillStyle='#087249';g.fillRect(15,15,570,130);
- g.fillStyle='#f1ffea';g.fillRect(38,32,67,98);g.fillStyle='#087249';g.beginPath();g.arc(84,54,10,0,Math.PI*2);g.fill();
- g.lineCap='round';g.lineWidth=10;g.strokeStyle='#087249';
- for(const path of [[[66,76],[84,69],[75,92],[60,115]],[[75,92],[91,97],[97,117]],[[83,69],[97,83]]]){
-  g.beginPath();path.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
- }
- g.fillStyle='#f1ffea';g.font='bold 70px sans-serif';g.textAlign='center';g.fillText(caption,300,104,296);
- g.font='bold 44px sans-serif';g.fillText('EXIT',512,95);
- return poster(x,y,z,1.08,.288,c,rot);
 }
 function choice(x,y,z,r,thought,action,damage,kind){
  target(x,y,z,r,thought,action,()=>{
@@ -119,7 +110,7 @@ function liftLobby(){
  for(const dx of [-.46,.46])box(cx+dx,1.38,z+.06,.037,1.42,.041,rim,2);
  for(const h of [.695,2.065])box(cx,h,z+.06,.95,.035,.041,rim,2);
  box(cx+.57,.99,z+.1,.21,.073,.105,steel,2);
- routeSign(cx,2.54,z+.09,0,'安全梯');
+ exitFixture(cx,-4.41);
  walls.push({x:cx,y:1.16,z,w:1.63,h:2.32,d:.17,visible:true});
  choice(cx,1.47,z+.18,.76,'安全梯裡沒有煙，樓梯往下。','進入安全梯');
  // Inset stair flight behind the vision panel, with a diagonal line of rails and lit landing.
@@ -146,7 +137,7 @@ function smokeFork(){
   for(const z of [-.93,.93])box(s*7.78,1.21,z,.10,2.42,.12,colors.frame,2);
   box(s*7.78,1.17,0,.085,2.34,1.76,[.25,.35,.31],2);
   box(s*7.68,1.05,0,.12,.085,1.58,[.58,.61,.6],2);
-  routeSign(s*7.66,2.53,0,-s*Math.PI/2);
+  exitFixture(s*7.91,0,-s*Math.PI/2);
   choice(s*2.42,1.55,0,.98,bad?'那邊都是黑煙，已看不見盡頭。':'這條路看得清楚，出口標示指向前方。','往這條走廊走',bad?[8,32,18]:null,'smoke');
  }
 }
@@ -155,4 +146,32 @@ function billow(i,t){
  const q=(i*.618034+t*(.105+.014*(i%4)))%1;
  return {x:badSide*(6.85-3.68*q),y:.38+(i%6)*.405+.39*q+.13*Math.sin(t*.9+i),z:Math.sin(i*1.61+t*.23)*.84,
   size:2.36+.66*q+.27*Math.cos(i),alpha:.86*Math.min(1,8*q,9*(1-q))};
+}
+
+// B06 uses the same equipment at both doors. Only the output state changes.
+function wardJunction(){
+ badSide=Math.random()<.5?-1:1;
+ for(const s of [-1,1]){
+  const good=s!==badSide;
+  const x=s*7.31,rot=-s*Math.PI/2;
+  const steel=[.66,.69,.67],edge=[.19,.26,.25];
+  box(x,1.17,0,.105,2.34,1.71,edge,2,true);
+  box(x-s*.072,1.14,0,.063,2.28,1.55,[.25,.39,.36],2);
+  for(const j of [-1,1])box(x-s*.122,1.05,j*.59,.063,.16,.125,edge,2);
+  box(x-s*.163,1.05,0,.047,.092,1.31,steel,2);
+  box(x-s*.107,.15,0,.009,.235,1.52,steel,2);
+  box(x-s*.12,2.12,-s*.46,.072,.091,.37,steel,2);
+  box(x-s*.16,2.18,-s*.24,.028,.026,.42,edge,2);
+  // Continuous handrails on the two walls stop before the door frames.
+  for(const j of [-1,1]){
+   box(4.32*s,.86,j*1.32,5.46,.085,.086,[.69,.57,.41],5);
+   for(const n of [2.0,4.32,6.64])box(n*s,.80,j*1.34,.046,.11,.106,steel,2);
+  }
+  const lens=exitFixture(s*7.41,0,rot,true,good);
+  if(good)guideSpeaker=lens.speaker;
+  target(x-s*.20,1.44,0,.78,'','穿過這道門',()=>{
+   if(!good)playCue('smoke');
+   complete(good,good?[0,0,3]:[0,30,18],good?'通過閃滅並播音的出口':'通過常亮無聲的出口');
+  });
+ }
 }
