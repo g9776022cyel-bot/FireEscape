@@ -14,7 +14,13 @@
 #overlay,.panel,.entry,.report,#thought,#hud{user-select:none;-webkit-user-select:none}
 @media(max-width:520px){#levels{grid-template-columns:repeat(2,minmax(0,1fr))}#overlay{padding:12px}}
 @media(max-height:480px){#overlay{padding:6px 14px}.panel{padding:12px 20px}.lobby h1{margin:4px 0;font-size:26px}#levels{margin:8px 0}#levels button{padding:6px 2px}#levels #all{padding:8px}.lobby small{font-size:11px}#asset-status{margin-top:3px}#thought{width:56vw}}
-</style></head><body><canvas id="view"></canvas><div id="fade"></div><div id="hud"><div id="top"><div class="timer"><div id="time">00:30</div><div id="stage"></div></div><button id="pause">Ⅱ</button></div><div id="cross"></div><div id="thought"></div><button id="act"></button><div id="move" class="stick"><div></div><span>移動</span></div></div><div id="map-detail"><canvas id="map-copy" width="1080" height="720"></canvas><button id="map-close">收起平面圖</button></div><div id="overlay"></div><div id="rotate">建議將手機轉為橫向</div><script src="./scenes.js?v=0.0.6"></script><script>'use strict';
+#levels .preview{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;background:#1d302d}
+#guide-audio{pointer-events:auto;grid-row:1;grid-column:1;justify-self:start;font-size:13px;border:1px solid #c8d1cb55;padding:8px 12px;background:#131817ab}
+/* The PA caption and the player's thoughts flank the reticle independently. */
+#voice-caption{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(50% + clamp(17px,5vh,46px));display:flex;align-items:center;gap:.48em;pointer-events:none;max-width:90%;white-space:nowrap;border:1px solid #c6ede33d;border-radius:6px;color:#f3fff9;background:#0a211ee6;padding:.32em .75em;box-shadow:0 2px 8px #0003;font-size:clamp(14px,2vw,19px);line-height:1.4}
+#voice-caption::before{content:"";width:1em;height:1em;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ace1cd' d='M2 9h4l6-5v16l-6-5H2z'/%3E%3Cpath fill='none' stroke='%23ace1cd' stroke-width='2' stroke-linecap='round' d='M15 8q4 4 0 8m3-11q7 7 0 14'/%3E%3C/svg%3E")}
+#voice-caption:empty{display:none}
+</style></head><body><canvas id="view"></canvas><div id="fade"></div><div id="hud"><div id="voice-caption"></div><div id="top"><button id="guide-audio" hidden>語音開啟</button><div class="timer"><div id="time">00:30</div><div id="stage"></div></div><button id="pause">Ⅱ</button></div><div id="cross"></div><div id="thought"></div><button id="act"></button><div id="move" class="stick"><div></div><span>移動</span></div></div><div id="map-detail"><canvas id="map-copy" width="1080" height="720"></canvas><button id="map-close">收起平面圖</button></div><div id="overlay"></div><div id="rotate">建議將手機轉為橫向</div><script src="./exit-lights.js?v=0.0.7.1"></script><script src="./scenes.js?v=0.0.7.1"></script><script>'use strict';
 // Scene units are metres. The WebGL fallback also displays the evacuation plans.
 const $=id=>document.getElementById(id), canvas=$('view'), gl=canvas.getContext('webgl',{antialias:true,alpha:false});
 const overlay=$('overlay');
@@ -31,7 +37,7 @@ float noise3(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
 return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float lightAt(vec3 q,vec3 normal,vec3 at){vec3 l=at-q;float d=dot(l,l);return (0.25+0.75*max(0.,dot(normal,l/sqrt(max(.001,d)))))/(1.+.16*d);}
 void main(){
-if(kind>7.5&&kind<8.5){gl_FragColor=texture2D(graphic,n.xy);return;}
+if(kind>7.5&&kind<8.5){gl_FragColor=vec4(texture2D(graphic,n.xy).rgb*color,1.);return;}
 if(kind>8.5){
  vec3 wind=vec3(t*.32,-t*.18,t*.12);
  float cloud=.60*noise3(p*2.3+wind)+.27*noise3(p*5.8+wind)+.13*noise3(p*12.+wind*2.);
@@ -58,8 +64,6 @@ function compile(type,s){const sh=gl.createShader(type);gl.shaderSource(sh,s);gl
 const buf=gl.createBuffer();let objects=[],walls=[],targets=[],puffs=[],fixtures=[],floorMap=null,mapOpen=false;const colors={wall:[.69,.68,.61],floor:[.49,.48,.44],ceil:[.62,.63,.59],metal:[.32,.39,.38],frame:[.34,.35,.32],wood:[.49,.34,.23],green:[.16,.65,.39],white:[.76,.82,.72],black:[.08,.1,.09],brass:[.71,.63,.42]};
 function cubeVerts(x,y,z,w,h,d){let X=x-w/2,Y=y-h/2,Z=z-d/2,xx=x+w/2,yy=y+h/2,zz=z+d/2;let f=[[[X,Y,zz],[xx,Y,zz],[xx,yy,zz],[X,yy,zz],[0,0,1]],[[xx,Y,Z],[X,Y,Z],[X,yy,Z],[xx,yy,Z],[0,0,-1]],[[xx,Y,zz],[xx,Y,Z],[xx,yy,Z],[xx,yy,zz],[1,0,0]],[[X,Y,Z],[X,Y,zz],[X,yy,zz],[X,yy,Z],[-1,0,0]],[[X,yy,zz],[xx,yy,zz],[xx,yy,Z],[X,yy,Z],[0,1,0]],[[X,Y,Z],[xx,Y,Z],[xx,Y,zz],[X,Y,zz],[0,-1,0]]];let out=[];for(const q of f)for(const i of [0,1,2,0,2,3])out.push(...q[i],...q[4]);return out}
 function box(x,y,z,w,h,d,c,kind=0,solid=false){let o={x,y,z,w,h,d,c,kind,visible:true,verts:cubeVerts(x,y,z,w,h,d)};objects.push(o);if(solid)walls.push(o);return o}
-function sign(x,z){box(x,2.51,z, .88,.27,.10,colors.black,2);box(x,2.51,z+.055,.80,.20,.025,colors.green,3); // icon silhouette and arrow, no external texture
-box(x-.19,2.55,z+.075,.055,.055,.012,colors.white,3);box(x-.19,2.48,z+.075,.06,.095,.012,colors.white,3);box(x-.28,2.51,z+.075,.07,.035,.012,colors.white,3);box(x+.10,2.51,z+.075,.22,.04,.012,colors.white,3);box(x+.21,2.51,z+.075,.03,.10,.012,colors.white,3);}
 // All coordinates are in metres, on a 0.5 m grid. Floors, boundaries, collider and map share the same layout.
 const plans={
  ...extraPlans,
@@ -119,7 +123,7 @@ function buildMap(plan,id){
  }
  for(const [i,[x,z]] of plan.doors.entries()){
   const label=({A01:'門 '+(301+i),B03:'門 '+(301+i),A02:'安全梯'})[id]||'出口';
-  const side=id==='A04',sx=tx(x),sy=tz(z);
+  const side=id==='A04'||id==='B06',sx=tx(x),sy=tz(z);
   g.fillStyle=green;g.fillRect(sx-(side?4:14),sy-(side?14:4),side?8:28,side?28:8);
   text(label,side?sx-Math.sign(x)*31:sx,side?sy-21:tz(low(2))-16,15,pine,'center');
  }
@@ -141,8 +145,9 @@ function buildMap(plan,id){
 function showMap(){if(!floorMap||state!=='playing')return;resetControls();mapOpen=true;const c=$('map-copy');c.getContext('2d').drawImage(floorMap.image,0,0);$('thought').textContent='';$('map-detail').classList.add('open');$('act').style.display='none';}
 function hideMap(){mapOpen=false;$('map-detail').classList.remove('open');}
 $('map-close').onclick=hideMap;
+$('guide-audio').onclick=toggleGuide;
 function room(id){
- resetPrints();objects=[];walls=[];targets=[];puffs=[];fixtures=[];floorMap=null;
+ stopGuide();guideSpeaker=null;resetPrints();objects=[];walls=[];targets=[];puffs=[];fixtures=[];floorMap=null;
  const plan=plans[id];
  for(const [a,b,c,d] of plan.rects){box((a+b)/2,-.1,(c+d)/2,b-a,.2,d-c,colors.floor,1);box((a+b)/2,3.05,(c+d)/2,b-a,.1,d-c,colors.ceil,6);}
  for(const w of boundaries(plan.rects)){
@@ -179,7 +184,9 @@ function addSeen(id){if(!seen.has(id)){seen.add(id);newCount++;try{localStorage.
 function setup(id){
  resetControls();hideMap();current=id;room(id);[px,pz]=plans[id].spawn;yaw=0;pitch=0;passed=closed=false;blocker=shut=null;independent='';noteUntil=0;active=null;remaining=levels[id].time;addSeen(id);
  $('thought').textContent='';$('act').style.display='none';
- if(id==='A05')home();
+ $('guide-audio').hidden=id!=='B06';
+ if(id==='B06'){wardJunction();loadGuide();}
+ else if(id==='A05')home();
  else if(id==='A02')liftLobby();
  else if(id==='A04')smokeFork();
  else if(id==='A01'||id==='B03'){
@@ -192,17 +199,19 @@ function setup(id){
   shut=box(0,1.15,0,2.65,2.3,.11,colors.metal,2,true);shut.visible=false;
   target(-.75,.30,-1.30,.34,'這個箱子卡住了門。','移除障礙物',()=>{closed=true;blocker.visible=false;openDoor.visible=false;shut.visible=true;independent='門關上了。';noteUntil=performance.now()+1400;},()=>passed&&!closed&&pz<-.48);
   target(0,1.3,.13,.65,'門被障礙物卡住，關不上。','穿過這道門',()=>{independent='往前走，穿過門框。';noteUntil=performance.now()+1000;},()=>!passed&&pz>0);
-  const [x,end]=plans[id].doors[0];box(x,1.17,end,1.75,2.34,.13,colors.metal,2,true);sign(x,end+.20);target(x,1.32,end+.11,.8,'下一道安全門。','穿過這道門',()=>complete(closed,closed?[0,0,3]:[0,22,15]),()=>passed);
+  const [x,end]=plans[id].doors[0];box(x,1.17,end,1.75,2.34,.13,colors.metal,2,true);exitFixture(x,-6.91);target(x,1.32,end+.11,.8,'下一道安全門。','穿過這道門',()=>complete(closed,closed?[0,0,3]:[0,22,15]),()=>passed);
  }
  $('stage').textContent=`測試 ${idx+1} / ${run.length} · ${id}`;hud();
 }
 function menu(){
+ stopGuide();
  hideMap();resetControls();state='menu';$('hud').style.display='none';overlay.style.display='flex';
  const names={A05:'住家門廳',A01:'兩扇門的溫度',A02:'電梯還亮著',A04:'煙從轉角湧出',B02:'身後的防火門',B03:'同樣冰冷的門把'};
- overlay.innerHTML=`<div class="panel lobby"><div class="eyebrow">NIWEI　/　測試版 0.0.6</div>
+ overlay.innerHTML=`<div class="panel lobby"><div class="eyebrow">NIWEI　/　測試版 0.0.7</div>
   <h1>第十道出口</h1>
   <div id="levels"><button id="all">開始六關挑戰　→</button>
-  ${testRoute.map(id=>`<button data-id="${id}"><span>${id}</span>${names[id]}</button>`).join('')}</div>
+  ${testRoute.map(id=>`<button data-id="${id}"><span>${id}</span>${names[id]}</button>`).join('')}
+  <button class="preview" data-id="B06"><span>B06</span>會說話的出口　·　單關試玩</button></div>
   <small>左搖桿移動，滑動畫面轉頭，準星對準後按下互動鍵。<br>電腦可用 WASD 移動、滑鼠拖曳轉頭、E 互動。</small>
   <small id="asset-status">正在載入場景…</small></div>`;
  $('all').onclick=()=>prepareRun([...testRoute]);
@@ -247,6 +256,7 @@ function start(ids){
 }
 function complete(ok,delta,chosen){
  if(state!=='playing')return;
+ stopGuide();
  const pick=chosen||(current==='B02'?(ok?'移除障礙物後離開':'未關門就離開'):(ok?'通過未見異常的門':'通過有異常的門'));
  B=Math.min(100,B+delta[0]);R=Math.min(100,R+delta[1]);V=Math.min(85,V+delta[2]);
  report.push({id:current,ok,delta,pick});
@@ -258,12 +268,13 @@ function complete(ok,delta,chosen){
  setTimeout(()=>{if(state!=='transition')return;$('fade').style.opacity='0';setup(run[idx]);state='playing';last=performance.now()},ok?330:540);
 }
 function finish(title){
+ stopGuide();
  hideMap();resetControls();state='result';$('hud').style.display='none';$('fade').style.opacity='0';overlay.style.display='flex';
  overlay.innerHTML=`<div class="panel"><div class="eyebrow">逃生紀錄</div><h2>${title}</h2>
  <p>正確 ${report.filter(r=>r.ok).length} / ${report.length}　已蒐集 ${seen.size} / 18　新增 ${newCount}</p>
  <small>身體　${B===0?'無明顯受傷':B<35?'輕度受傷':B<70?'行動受限':'重度受傷'}　呼吸　${R===0?'平穩':R<35?'急促':R<70?'呼吸困難':'嚴重呼吸困難'}</small>
  <div class="report">${report.map(r=>`<div class="entry"><b class="${r.ok?'ok':'bad'}">${r.id} ${levels[r.id].name}　${r.timeout?'逾時':r.ok?'正確':'錯誤'}</b><br>你的選擇　${r.pick||'未作決策'}<br>${levels[r.id].reason}</div>`).join('')}</div>
- <p><button id="again">返回測試選單</button></p><small>目前開放 6 個場景。遊戲倒數與傷害無法推算真實火場的生存時間。</small></div>`;
+ <p><button id="again">返回測試選單</button></p><small>目前開放 7 個場景。遊戲倒數與傷害無法推算真實火場的生存時間。</small></div>`;
  $('again').onclick=menu;
 }
 function hud(){const q=Math.max(0,Math.min(1,B/100));const rgb=(a,b)=>a.map((x,i)=>Math.round(x+(b[i]-x)*q)).join(",");const st=$('move').style;st.setProperty("--inj-rim",`rgba(${rgb([225,233,232],[255,48,35])},${.31+.56*q})`);st.setProperty("--inj-base",`rgba(${rgb([20,26,25],[112,10,8])},${.21+.38*q})`);st.setProperty("--inj-knob",`rgba(${rgb([227,235,228],[235,32,22])},${.15+.63*q})`);st.setProperty("--inj-edge",`rgba(${rgb([219,231,229],[255,80,63])},${.51+.44*q})`);st.setProperty("--inj-glow",`rgba(255,44,25,${.45*q})`);$('time').textContent='00:'+String(Math.max(0,Math.ceil(remaining))).padStart(2,'0');$('time').style.color=remaining<8?'#f2a282':'#e5e9de';canvas.style.filter=`blur(${V*.025}px)`;}
@@ -289,7 +300,7 @@ function interact(){
  const t=active;select();if(t!==active)return;
  active=null;$('act').style.display='none';t.fn();
 }
-$('act').onclick=interact;$('pause').onclick=()=>{if(state!=='playing')return;hideMap();resetControls();state='paused';overlay.style.display='flex';overlay.innerHTML='<div class="panel"><h2>測試暫停</h2><button id="resume">繼續</button> <button id="quit">返回選單</button></div>';$('resume').onclick=()=>{state='playing';overlay.style.display='none';last=performance.now()};$('quit').onclick=menu;};window.addEventListener('keydown',e=>{if(mapOpen){if(e.code==='Escape'||e.code==='KeyE'&&!e.repeat)hideMap();e.preventDefault();return;}keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)interact();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);// Each control owns a separate pointer so two-finger play works without conflicts.
+$('act').onclick=interact;$('pause').onclick=()=>{if(state!=='playing')return;hideMap();resetControls();stopGuide();state='paused';overlay.style.display='flex';overlay.innerHTML='<div class="panel"><h2>測試暫停</h2><button id="resume">繼續</button> <button id="quit">返回選單</button></div>';$('resume').onclick=()=>{state='playing';overlay.style.display='none';last=performance.now()};$('quit').onclick=menu;};window.addEventListener('keydown',e=>{if(mapOpen){if(e.code==='Escape'||e.code==='KeyE'&&!e.repeat)hideMap();e.preventDefault();return;}keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)interact();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);// Each control owns a separate pointer so two-finger play works without conflicts.
 function movementStick(el){
  let pid=null;
  function update(e){const r=el.getBoundingClientRect(),rad=r.width*.36;let x=(e.clientX-r.left-r.width/2)/rad,y=(e.clientY-r.top-r.height/2)/rad,l=Math.hypot(x,y);if(l>1){x/=l;y/=l}el.firstElementChild.style.transform=`translate(${x*rad}px,${y*rad}px)`;move=[x,y];}
@@ -304,7 +315,7 @@ let lookDrag=null;
 function resetLook(){const id=lookDrag?.id;lookDrag=null;if(id!==undefined&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}
 function resetControls(){keys={};resetMove();resetLook();}
 window.addEventListener('blur',resetControls);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)resetControls();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){resetControls();stopGuide();}});
 // The transparent input canvas covers the full viewport. HUD controls alone receive their own events.
 canvas.addEventListener('pointerdown',e=>{if(state!=='playing'||mapOpen||lookDrag||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();lookDrag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointermove',e=>{if(!lookDrag||e.pointerId!==lookDrag.id||state!=='playing')return;const sensitivity=e.pointerType==='touch'?.006:.005;yaw+=(e.clientX-lookDrag.x)*sensitivity;pitch=Math.max(-1.25,Math.min(1.25,pitch-(e.clientY-lookDrag.y)*sensitivity));lookDrag.x=e.clientX;lookDrag.y=e.clientY;});
@@ -331,6 +342,11 @@ function drawPrint(p,bindOnly=false){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,p.image);
+  // POT sign textures get mipmaps so the grille doesn't sparkle from a distance.
+  if(p.part){
+   gl.generateMipmap(gl.TEXTURE_2D);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  }
   printCache.set(p,tex);
   const dx=Math.cos(p.rot)*p.w,dz=-Math.sin(p.rot)*p.w;
   p.vertices=[];
@@ -338,7 +354,7 @@ function drawPrint(p,bindOnly=false){
    p.vertices.push(p.x+(u-.5)*dx,p.y+(v-.5)*p.h,p.z+(u-.5)*dz,u,v,0);
   }
  }else gl.bindTexture(gl.TEXTURE_2D,tex);
- if(!bindOnly)draw(p.vertices,colors.white,8);
+ if(!bindOnly){const gain=p.gain??1;draw(p.vertices,[gain,gain,gain],8);}
 }
 function renderLegacy(t,env){let w=Math.max(1,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.5))),h=Math.max(1,Math.round(canvas.clientHeight*Math.min(devicePixelRatio,1.5)));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(.13,.15,.13,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let shake=cameraShake(t);let m=mult(perspective(1.12,w/h,.05,35),view(px,1.65,pz,yaw+shake,pitch+shake));gl.uniformMatrix4fv(U.vp,false,m);gl.uniform3f(U.eye,px,1.65,pz);gl.uniform1f(U.t,t);gl.uniform1f(U.smoke,R/100);gl.uniform1f(U.layerBase,env.layerBase);gl.uniform1f(U.layerDensity,env.layerDensity);gl.uniform1f(U.ambient,env.ambient);const lightData=new Float32Array(32);fixtures.forEach((f,i)=>lightData.set([f.x,f.y,f.z,env.powers[i]*1.17],i*4));gl.uniform4fv(U['lights[0]'],lightData);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(an,3,gl.FLOAT,false,24,12);if(!printCache.size)drawPrint(floorMap,true);gl.enable(gl.CULL_FACE);for(let o of objects)if(o.visible){gl.uniform1f(U.fixturePower,o.lamp!==undefined?env.powers[o.lamp]:1);draw(o.verts,o.c,o.kind);}
  gl.disable(gl.CULL_FACE);for(const p of posters)drawPrint(p);
@@ -349,8 +365,8 @@ function renderLegacy(t,env){let w=Math.max(1,Math.round(canvas.clientWidth*Math
  for(let o of [...puffs].sort((a,b)=>Math.hypot(b.x-px,b.z-pz)-Math.hypot(a.x-px,a.z-pz))){let q=(t*.24+o.seed)%1,sz=o.size*(2.2+q*4.4);draw(smokeQuad(o.x+Math.sin(q*4+o.seed)*.12,o.y+q*.32,o.z+q*.30,sz*1.5,sz),[.23,.23,.21],4)}gl.depthMask(true);gl.disable(gl.BLEND);}
 let visual=null,visualState='loading';
 function updateAssetStatus(){const el=$('asset-status');if(!el)return;if(visual){const a=visual.status();el.textContent='Three.js PBR · Poly Haven '+a.loaded+'/9 貼圖'+(a.failed?'（'+a.failed+' 張未載入，使用備援）':'');}else el.textContent=visualState==='fallback'?'外部引擎未載入：目前使用 WebGL 備援':'正在初始化 Three.js PBR…';}
-async function initVisual(){try{const m=await import('./renderer.js?v=0.0.6');visual=await m.createVisual(canvas);visual.activate();visualState='ready';updateAssetStatus();}catch(e){visualState='fallback';console.warn('PBR renderer unavailable',e);updateAssetStatus();}}
-function render(t){const env=atmosphere(t);if(visual){try{visual.render({objects,puffs,fixtures,posters,billow,doors:plans[current].doors,env,px,pz,yaw,pitch,shake:cameraShake(t),R,V,id:current,t});return;}catch(e){console.warn('PBR frame failed; using WebGL fallback',e);visual.dispose();visual=null;visualState='fallback';updateAssetStatus();}}renderLegacy(t,env);}
+async function initVisual(){try{const m=await import('./renderer.js?v=0.0.7');visual=await m.createVisual(canvas);visual.activate();visualState='ready';updateAssetStatus();}catch(e){visualState='fallback';console.warn('PBR renderer unavailable',e);updateAssetStatus();}}
+function render(t){if(guideSpeaker)updateGuide(t);const env=atmosphere(t);if(visual){try{visual.render({objects,puffs,fixtures,posters,billow,doors:plans[current].doors,env,px,pz,yaw,pitch,shake:cameraShake(t),R,V,id:current,t});return;}catch(e){console.warn('PBR frame failed; using WebGL fallback',e);visual.dispose();visual=null;visualState='fallback';updateAssetStatus();}}renderLegacy(t,env);}
 function frame(now){let elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.05,elapsed);last=now;if(state==='playing'){remaining-=elapsed;if(!mapOpen){let turn=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.8*dt,tilt=((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*1.4*dt;yaw+=turn;pitch=Math.max(-1.25,Math.min(1.25,pitch+tilt));let mx=move[0]+(keys.KeyD?1:0)-(keys.KeyA?1:0),my=-move[1]+(keys.KeyW?1:0)-(keys.KeyS?1:0),len=Math.max(1,Math.hypot(mx,my));let speed=3*(1-.4*B/100)*dt;let dx=(Math.cos(yaw)*mx+Math.sin(yaw)*my)*speed/len,dz=(Math.sin(yaw)*mx-Math.cos(yaw)*my)*speed/len;if(!blocked(px+dx,pz))px+=dx;if(!blocked(px,pz+dz))pz+=dz;if(current==='B02'&&!passed&&pz<-.60){passed=true;independent='留著門好嗎？';noteUntil=now+2500}}if(remaining<=0){report.push({id:current,ok:false,timeout:true,delta:[0,0,0]});finish('錯失逃生時機')}else{select();hud()}}render(now/1000);requestAnimationFrame(frame)}
 room('A01');plans.A01.doors.forEach(([x,z],i)=>door(x,z,i===1));[px,pz]=plans.A01.spawn;remaining=levels.A01.time;menu();requestAnimationFrame(frame);void initVisual();
 </script></body></html>

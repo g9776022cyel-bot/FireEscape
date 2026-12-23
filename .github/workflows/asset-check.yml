@@ -45,3 +45,36 @@ jobs:
             dist/
             test-output/
           if-no-files-found: warn
+
+  check-english-guide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    if: github.event_name != 'push'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Limit speech recognition to edits of the guide or manual checks
+        id: guide
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || ! git diff --quiet HEAD^1 HEAD -- audio/B06-this-way.mp3; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Transcribe the packaged English guide locally without a prompt
+        if: steps.guide.outputs.changed == 'true'
+        env:
+          HF_HUB_DISABLE_XET: "1"
+          HF_HUB_DISABLE_TELEMETRY: "1"
+        run: |
+          python3 -m venv "$RUNNER_TEMP/voice"
+          source "$RUNNER_TEMP/voice/bin/activate"
+          pip install --quiet --only-binary=:all: faster-whisper==1.2.1 av==15.1.0
+          python3 - <<'PY'
+          from faster_whisper import WhisperModel
+          import re
+          model = WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=2)
+          pieces, _ = model.transcribe("audio/B06-this-way.mp3", language="en", beam_size=5, temperature=0.0)
+          result = " ".join(s.text.strip() for s in pieces)
+          print("Unprompted transcript", result, flush=True)
+          assert re.findall(r"[a-z]+", result.lower()) == ["emergency", "exit", "this", "way"]
+          PY

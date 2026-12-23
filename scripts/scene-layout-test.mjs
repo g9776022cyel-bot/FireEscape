@@ -5,12 +5,14 @@ import vm from 'node:vm';
 const source=readFileSync(new URL('../index.html',import.meta.url),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const noop=()=>{};
 const gl=new Proxy({getShaderParameter:()=>true,getProgramParameter:()=>true,getAttribLocation:()=>0,getUniformLocation:()=>({})},{get:(o,k)=>k in o?o[k]:noop});
-const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:noop});
+const grad={addColorStop:noop};
+const ctx=new Proxy({createLinearGradient:()=>grad,createRadialGradient:()=>grad},{get:(o,k)=>k in o?o[k]:noop});
 const els=new Map();
 function el(){return {style:{setProperty:noop},firstElementChild:{style:{}},classList:{add:noop,remove:noop},getContext:t=>t==='webgl'?gl:ctx,querySelectorAll:()=>[],addEventListener:noop,hasPointerCapture:()=>false};}
 const document={getElementById(id){if(!els.has(id))els.set(id,el());return els.get(id);},createElement:()=>el(),addEventListener:noop};
 const sandbox={document,window:{addEventListener:noop},localStorage:{getItem:()=>null,setItem:noop},performance:{now:()=>1000},setTimeout:noop,requestAnimationFrame:noop,console};
 vm.createContext(sandbox);
+vm.runInContext(readFileSync(new URL('../exit-lights.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scenes.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(source.replace('void initVisual();',''),sandbox);
 const result=vm.runInContext(`(()=>{
@@ -36,9 +38,15 @@ const result=vm.runInContext(`(()=>{
  setup('A01');px=0;pz=2.1;assert(blocked(1.55,2.1),'stem wall should block shortcut');assert(!targetVisible({x:2.5,y:1.65,z:2.1}),'wall should occlude target');
  setup('B02');const b=targets.find(t=>t.act==='移除障礙物');assert(!b.enabled(),'blocker cannot be removed before passage');px=0;pz=-1.95;passed=true;yaw=Math.atan2(b.x-px,-(b.z-pz));pitch=Math.atan2(b.y-1.65,Math.hypot(b.x-px,b.z-pz));assert(b.enabled()&&targetVisible(b),'blocker should be visible after passage');select();assert(active===b,'blocker should be aimable after manually looking back');interact();assert(closed&&shut.visible&&!blocker.visible,'fire door should close after removal');assert(blocked(0,0),'closed door should block return');assert(!blocked(0,-1.95),'closing door should not trap player');assert(clearPath([[0,-1.95],[4.5,-1.95],[4.5,-5.7]]),'exit reachable after closure');
  const aim=(x,z,yawInput,pitchInput=0)=>{px=x;pz=z;yaw=yawInput;pitch=pitchInput;select();return active;};
- assert(Object.keys(plans).length===6&&testRoute[0]==='A05'&&new Set(testRoute).size===6,'six unique scenes, A05 first');
- for(const id of testRoute){
+ assert(Object.keys(plans).length===7&&testRoute[0]==='A05'&&new Set(testRoute).size===6,'six unique scenes, A05 first');
+ for(const id of [...testRoute,'B06']){
   start([id]);const p=plans[id];
+  const lenses=posters.filter(p=>p.part==='lens');
+  assert(lenses.length===({A02:1,A04:2,B02:1,B06:2}[id]||0),id+' exit lamp count');
+  for(const lens of lenses){
+   assert(lens.w===lens.h&&lens.image.width===lens.image.height,id+' non-square pictogram');
+   assert((id==='B06')===!!lens.speaker,id+' wrong fixture style');
+  }
   const [sx,sz]=p.spawn;
   assert(!blocked(sx,sz),id+' start inside wall');
   assert(floorMap.x===sx&&floorMap.rot===0&&posters.includes(floorMap),id+' map ahead');
@@ -73,6 +81,49 @@ const result=vm.runInContext(`(()=>{
   const a=aim(side*.5,0,side*Math.PI/2);
   assert(a?.act==='往這條走廊走'&&a.txt.includes(s===side?'黑煙':'看得清楚'),'A04 mismatched clue');
   interact();assert([B,R,V].join()===(s===side?'8,32,18':'0,0,3'),'A04 incorrect score');
+ }
+ assert(guideLevel(1)===1&&guideLevel(10)===0&&guideLevel(11)===0&&guideLevel(3)>guideLevel(7),'distance fade');
+ assert(guideDirection(2,0,0)===1&&guideDirection(2,0,Math.PI)===-1,'pan reversal');
+ for(const good of [-1,1])for(const chosen of [-1,1]){
+  const random=Math.random;Math.random=()=>good===1?.1:.9;start(['B06']);Math.random=random;
+  assert(remaining===25&&Math.sign(guideSpeaker.x)===good,'B06 random orientation');
+  const faces=posters.filter(p=>p.part==='lens');
+  assert(faces.filter(p=>p.guide).length===1,'one flashing lens');
+  for(const p of faces){
+   assert(p.speaker.part==='speaker'&&(p.speaker.z-p.z)*Math.sign(p.x)<0,'speaker on viewer left');
+   assert(p.guide===(p.speaker===guideSpeaker),'sound and flashing side disagree');
+  }
+  const signalling=faces.find(p=>p.guide);updateGuide(0);
+  const on=signalling.gain;updateGuide(.675);
+  assert(signalling.gain<on&&faces.find(p=>!p.guide).gain===undefined,'only active lens should pulse');
+  assert(clearPath([[0,7.65],[0,0],[chosen*5.9,0]]),'ward route');
+  aim(good*5.9,0,-good*Math.PI/2);updateGuide(1);
+  const caption=()=>$('voice-caption').textContent;
+  assert(!caption(),'caption before first spoken word');
+  updateGuide(1.5);
+  assert(caption()==='緊急出口在這裡','caption independent of aim');
+  aim(chosen*5.9,0,chosen*Math.PI/2);updateGuide(1.6);
+  assert(!!$('voice-caption').textContent===(chosen===good),'caption at wrong door');
+  if(chosen===good){
+   assert(caption()&&$('thought').textContent==='標示燈旁有個喇叭。','speech overwrote thoughts');
+   updateGuide(3.9);assert(!caption(),'silent gap');
+   updateGuide(5.6);assert(caption()==='緊急出口在這裡','second call missing');
+   const t0=37.8;
+   guideBuffer={duration:4.01};
+   const noop=()=>{};let started;
+   const node={connect:()=>node,disconnect:noop,start:t=>started=t,stop:noop,gain:{setTargetAtTime:noop}};
+   audioCtx={state:'running',currentTime:t0,createBufferSource:()=>node,createGain:()=>node};
+   updateGuide(7);assert(started===t0&&!caption(),'audio clock did not start in sync');
+   for(const offset of [.45,1.6,2.55,4.55,8.54,18.68]){
+    audioCtx.currentTime=t0+offset;updateGuide(8);assert(caption()==='緊急出口在這裡','caption drift');
+   }
+   px=good*4.2;updateGuide(8);assert(!caption(),'caption outside 2.5 m');
+   px=good*5.9;updateGuide(8);assert(caption(),'no caption on passing during speech');
+   audioCtx.currentTime=t0+19.22;updateGuide(8);assert(!caption(),'caption stuck after speech');
+   stopGuide();audioCtx=null;guideBuffer=null;
+  }
+  assert(active?.act==='穿過這道門','same B06 prompt');interact();
+  assert(state==='result'&&!$('voice-caption').textContent&&[B,R,V].join()===(chosen===good?'0,0,3':'0,30,18'),'ward result');
  }
  start(['A05']);aim(3,.98,0);remaining=0;interact();assert(report.length===0,'interaction after deadline');
  return errors;

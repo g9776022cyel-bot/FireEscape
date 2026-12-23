@@ -28,7 +28,7 @@ try{
  assert.equal(await page.evaluate(()=>current),'A05');
  assert.equal(await page.evaluate(()=>run.length),6);
  await page.locator('#pause').click();await page.locator('#quit').click();
- for(const id of ['A05','A01','A02','A04','B02','B03']){
+ for(const id of ['A05','A01','A02','A04','B02','B03','B06']){
   await page.locator('[data-id="'+id+'"]').click();
   await page.waitForFunction(()=>state==='playing');
   assert.equal(await page.locator('#pbr-view').count(),fallback?0:1,'renderer mismatch in '+id);
@@ -47,19 +47,51 @@ try{
   await page.waitForFunction(t=>remaining<t,timeBefore);
   await page.locator('#map-close').click();
   assert.equal(await page.evaluate(()=>state),'playing');
+  if(id==='B06'){
+   await page.waitForFunction(()=>guideBuffer&&audioCtx.state==='running',null,{timeout:8000});
+   assert.equal(await page.evaluate(()=>guideBuffer.duration>3.8&&guideBuffer.duration<4.1),true);
+   assert.deepEqual(await page.evaluate(()=>{
+    const side=Math.sign(guideSpeaker.x);
+    px=5.85*side;pz=0;updateGuide(0);
+    const near=guideSource?.loop;
+    const first=guideSource;
+    toggleGuide();const muted=!guideSource;
+    toggleGuide();updateGuide(0);
+    const resumed=!!guideSource&&guideSource!==first;
+    px=-5.85*side;updateGuide(1);
+    return [near,muted,resumed,!guideSource];
+   }),[true,true,true,true]);
+   // Run real audio and check the case where the door prompt, thought and PA subtitle coexist.
+   await page.evaluate(()=>{
+    const side=Math.sign(guideSpeaker.x);
+    px=5.28*side;pz=0;yaw=side*Math.PI/2;pitch=.12;remaining=25;select();
+   });
+   await page.waitForFunction(()=>{
+    if($('voice-caption').textContent!=='緊急出口在這裡'||!$('thought').textContent)return false;
+    const rect=id=>$(id).getBoundingClientRect();
+    const pa=rect('voice-caption'),reticle=rect('cross'),thought=rect('thought'),button=rect('act');
+    return rect('stage').bottom<pa.top&&pa.left>0&&pa.right<innerWidth&&pa.bottom<reticle.top&&
+     reticle.bottom<thought.top&&thought.bottom<button.top&&button.height>0;
+   },null,{timeout:10000});
+   await shot('B06-voice-and-thought');
+   await page.waitForFunction(()=>!$('voice-caption').textContent&&!!$('thought').textContent,null,{timeout:7000});
+   await page.waitForFunction(()=>!!$('voice-caption').textContent,null,{timeout:7000});
+  }
   const views={
    A05:[[-2.9,1.5,0,-.12],[2.7,1.45,0,0]],
-   A02:[[5.55,.20,0,0],[4,-3.39,0,-.38]],
+   A02:[[5.55,.20,0,0],[4,-3.39,0,-.38],[4,-3.13,0,.67]],
    A04:[[0,0,-Math.PI/2,0],[0,0,Math.PI/2,0]],
-   A01:[[0,-.5,-Math.PI/2,.1]],B02:[[0,-1.5,Math.PI/2,.1]],B03:[[4,-5.5,Math.PI/2,.1]]
+   A01:[[0,-.5,-Math.PI/2,.1]],B06:[[-6.15,0,-Math.PI/2,.65],[6.15,0,Math.PI/2,.65]],B02:[[0,-1.5,Math.PI/2,.1],[4.5,-5.55,0,.56]],B03:[[4,-5.5,Math.PI/2,.1]]
   };
   for(const [i,view] of views[id].entries()){
    await page.evaluate(v=>{remaining=levels[current].time;[px,pz,yaw,pitch]=v;select();},view);
    await page.waitForTimeout(200);await shot(id+'-choice-'+i);
   }
   assert.equal(await page.locator('#pbr-view').count(),fallback?0:1);
-  await page.locator('#pause').click();await page.locator('#quit').click();
+  await page.locator('#pause').click();
+  assert.equal(await page.evaluate(()=>guideSource===null),true);
+  await page.locator('#quit').click();
  }
  if(errors.length)throw Error(errors.join('\n'));
- console.log(renderMode+' checked all six stages and wall maps.');
+ console.log(renderMode+' checked all seven stages and wall maps.');
 }finally{if(browser)await browser.close();server.kill();}
