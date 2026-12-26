@@ -100,7 +100,24 @@ try{
  await page.goto(base+'?scene=B06');
  await page.waitForFunction(()=>wardDisplay||wardFailed);
  assert.deepEqual(await page.evaluate(()=>[state,remaining,guideSource,wardFailed]),['preview',25,null,false]);
- await shot('B06-preview');
+ // A shader object exists before the compositor presents its first frame.
+ // Check the actual horizontal screenshot above the menu for lit tubes.
+ await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+ const preview=await page.screenshot({path:'test-output/'+renderMode+'-B06-preview.png'});
+ const litPixels=await page.evaluate(async png=>{
+  const img=new Image();
+  img.src='data:image/png;base64,'+png;
+  await img.decode();
+  const c=document.createElement('canvas');
+  c.width=img.width;c.height=img.height;
+  const ctx=c.getContext('2d');
+  ctx.drawImage(img,0,0);
+  const pixels=ctx.getImageData(c.width*.4,0,c.width*.2,c.height*.47).data;
+  let count=0;
+  for(let i=0;i<pixels.length;i+=4)if(pixels[i+1]>145)count++;
+  return count;
+ },preview.toString('base64'));
+ assert.ok(litPixels>32,'The horizontal B06 preview should show the fluorescent lights before starting');
  await page.setViewportSize({width:390,height:780});
  await page.waitForFunction(()=>canvas.width<canvas.height);
  await shot('B06-phone');
