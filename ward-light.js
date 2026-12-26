@@ -1,5 +1,5 @@
 'use strict';
-// A shared B06 pass on the input WebGL context. Its static props are batched;
+// A shared interior pass on the input WebGL context. Its static props are batched;
 // both online and offline players see the same materials, smoke and reflections.
 // The four channels are independent bands of seamless plaster, stone and grain.
 function wardNoise(){
@@ -70,15 +70,61 @@ function bakeWardAO(items){
  return tex;
 }
 
+// A plan occupies at most 24 x 24 m. R and G store floor and soffit
+// shadows, B is a strip atlas for the individual wall faces of a bent route.
+function bakeInteriorAO(items){
+ const size=1024,unit=size/24,tex=new Uint8Array(4*size*size).fill(255);
+ const faces=items.filter(o=>o.wallFace),visible=items.filter(o=>o.visible&&!o.wallFace&&o.kind!==1&&!(o.kind===6&&o.y===3.05));
+ let start=.24,row=.28;
+ function shade(channel,x,y,w,h,gap,opacity){
+  if(gap>.37)return;
+  const r=.058+Math.min(.315,Math.sqrt(w*h)*.159)+Math.max(0,gap)*.61;
+  const alpha=opacity*(1-Math.max(0,gap)/.45)*Math.min(1,.4+Math.min(w,h)*4);
+  const l=Math.max(0,Math.floor((x-w*.5-r)*unit)),b=Math.max(0,Math.floor((y-h*.5-r)*unit));
+  const right=Math.min(size,Math.ceil((x+w*.5+r)*unit)),top=Math.min(size,Math.ceil((y+h*.5+r)*unit));
+  for(let j=b;j<top;j++){
+   const dy=Math.max(0,Math.abs((j+.5)/unit-y)-h*.5);
+   for(let i=l;i<right;i++){
+    const dx=Math.max(0,Math.abs((i+.5)/unit-x)-w*.5);
+    const v=Math.max(0,1-Math.sqrt(dx*dx+dy*dy)/r),k=4*(j*size+i)+channel;
+    tex[k]=Math.min(tex[k],255*(1-alpha*v*v));
+   }
+  }
+ }
+ for(const o of [...faces,...visible]){
+  const {x,y,z,w,h,d}=o;
+  shade(0,x+10,z+12,w,d,y-h/2,o.wallFace?.78:.86);
+  shade(1,x+10,z+12,w,d,3-y-h/2,.85);
+ }
+ for(const o of faces){
+  const {axis,v,a,b,side}=o.wallFace,vertical=axis==='x';
+  if(start+b-a>23.8){row+=3.86;start=.24;}
+  o.wallUV=[vertical?2:0,start-a,row];
+  for(const item of visible){
+   const {x,y,z,w,h,d}=item;
+   if(h===.81||y===1.02||y===.08||item.roundBack)continue;
+   const u=vertical?z:x,extent=vertical?d:w;
+   const gap=side*((vertical?x:z)-v)-.09-(vertical?w:d)/2;
+   if(gap<-.18||gap>.37||u+extent*.5<a||u-extent*.5>b)continue;
+   const l=Math.max(a,u-extent*.5),r=Math.min(b,u+extent*.5);
+   shade(2,start+(l+r)*.5-a,row+y,r-l,h,gap,.81);
+  }
+  start+=b-a+.84;
+ }
+ return tex;
+}
+
 const wardVertex=`
 attribute vec3 pos,normal;
 attribute vec4 surface;
+attribute vec2 occUV;
 uniform mat4 vp;
 uniform highp vec3 eye;
 varying vec3 p,n;
 varying vec4 paint;
+varying vec2 wallUV;
 void main(){
- p=pos;n=normal;paint=surface;
+ p=pos;n=normal;paint=surface;wallUV=occUV;
  gl_Position=vp*vec4(pos-eye,1.);
 }`;
 const wardFragment=`
@@ -89,13 +135,23 @@ precision mediump float;
 #endif
 varying vec3 p,n;
 varying vec4 paint;
+varying vec2 wallUV;
 uniform highp vec3 eye;
 uniform vec2 viewport;
+uniform vec4 profile; // look, map Z, hazard X (or side), hazard Z
 uniform float t,layerBase,layerDensity,haze,signalGain;
 uniform vec4 lamps[8];
 uniform sampler2D graphic,grit,mask;
 
 float occ(vec3 N){
+ if(profile.x>.5){
+  if(wallUV.x>.0&&abs(N.y)<.1)return texture2D(mask,wallUV).b;
+  if(abs(N.y)>.9&&(p.y<.013||p.y>2.99)){
+   vec4 texel=texture2D(mask,(p.xz+vec2(10.,12.))/24.);
+   return p.y<.013?texel.r:texel.g;
+  }
+  return 1.;
+ }
  vec4 tile=texture2D(mask,(p.xz+vec2(8.,1.5))/16.);
  if(abs(N.y)>.9){
   if(p.y<.01)return tile.r;
@@ -134,6 +190,8 @@ vec3 wetSpec(vec2 delta,float blur){
 }
 
 void main(){
+ float stage=profile.x;
+ bool warm=stage==1.||stage==2.;
  float kind=floor(paint.a+.5);
  bool printFace=kind>=40.;
  vec3 N=printFace?vec3(0.,0.,1.):normalize(n);
@@ -142,6 +200,8 @@ void main(){
  vec3 V=-ray/max(.001,d);
  vec2 uv=abs(N.y)>.7?p.xz:vec2(abs(N.x)>.7?p.z:p.x,p.y);
  if(abs(N.y)<.7)uv+=vec2(abs(N.x)>.7?p.x:p.z,abs(N.x)>.7?2.:1.)*vec2(.682,.83);
+ if(stage>0.&&N.z<-.92)uv+=vec2(4.27,1.47);
+ if(stage>0.&&N.x<-.92)uv+=vec2(1.401,3.179);
  vec4 a=texture2D(grit,uv*.316);
  vec4 b=texture2D(grit,uv*.937+vec2(.31,.67));
  vec4 c=texture2D(grit,uv*.142+vec2(.29,.77));
@@ -152,9 +212,9 @@ void main(){
  float gloss=.0,wet=0.,grout=0.;
  float floorEdge=min(abs(p.x)-1.41,abs(p.z)-1.41);
  float edge=min(7.41-abs(p.x),min(14.41-p.z,p.z+1.41));
- edge=min(edge,-floorEdge);
+ edge=stage==0.?min(edge,-floorEdge):1.;
  if(kind==1.){
-  vec2 cell=p.xz/.606;
+  vec2 cell=p.xz/(warm?.776:stage==4.?1.18:.606);
   vec2 id=floor(cell);
   float variation=texture2D(grit,(id+.5)/512.).a;
   grout=seam(cell,.011+.0016*d);
@@ -163,6 +223,8 @@ void main(){
   float scuff=texture2D(grit,uv*vec2(.13,2.51)).g;
   float stone=.94+.28*(variation-.5)+.54*dirt+.16*grain+.22*(scuff-.5);
   stone*=1.-.25*smoothstep(.56,.79,b.g*.65+a.r*.35);
+  if(warm)stone=mix(1.,stone,.76);
+  if(stage==3.)stone*=.91+.62*abs(a.r-.48);
   albedo*=stone*(1.-.44*grout)*(1.-.29*wet);
   ao*=.36+.64*smoothstep(-.05,.42,edge);
  }else if(kind==0.||kind==6.){
@@ -173,6 +235,8 @@ void main(){
   float chip=smoothstep(.744,.86,a.r*.57+b.g*.26+b.b*.17+.16*damp);
   albedo*=.977+.4*dirt+.25*grain+.18*(streak-.5)-.28*damp-.13*low;
   albedo=mix(albedo,vec3(.337,.316,.267)*(.72+.48*b.b),chip*.83);
+  if(warm)albedo=mix(paint.rgb,albedo,.46);
+  if(stage==3.&&kind==0.)albedo*=1.-.31*seam(uv/vec2(.93,.57),.009+.0015*d);
   if(kind==6.){
    float joints=seam(p.xz/vec2(.76,1.22),.008+.001*d);
    albedo*=.78+.34*(c.r-.5)-.46*joints;
@@ -184,6 +248,19 @@ void main(){
     ao*=1.-.36*stroke(p.y-2.696,.335);
    if(p.z<-1.404)ao*=1.-.39*stroke(p.y-2.74,.256);
   }
+ }else if(kind==11.){
+  albedo*=.99+.21*dirt-.43*seam(uv/vec2(.29,.145),.027);gloss=.58;
+ }else if(kind==12.){
+  albedo*=.49+.44*stroke(V.x+.26,.23)+.37*stroke(V.z-.11,.42)+.48*stroke(V.y-.33,.07)+.26*dirt;
+  gloss=.76;
+ }else if(kind==13.){
+  float brushed=texture2D(grit,uv*vec2(.14,12.)).g;
+  albedo*=.81+.28*dirt+.24*brushed+.36*stroke(V.x-.29,.28)+.18*stroke(V.x+.48,.18);
+  gloss=.52;
+ }else if(kind==14.){
+  albedo*=.9+.4*grain+.4*dirt+.11*sin(p.y*600.);
+ }else if(kind==15.){
+  albedo*=.91+.74*dirt+.14*grain+.23*stroke(b.r+.33*c.r-.73,.03);gloss=.42;
  }else if(kind==10.){
   vec2 grid=vec2(uv.x+uv.y,uv.y-uv.x);
   albedo*=1.2+.44*a.g-.59*seam(grid/.042,.065);
@@ -191,11 +268,18 @@ void main(){
  }else if(kind==2.||kind==5.){
   float oxidized=smoothstep(.749,.866,.55*b.g+.28*a.r+.17*b.b+.095*(1.-smoothstep(0.,.48,p.y)));
   albedo*=.936+.25*dirt+.12*grain;
-  if(kind==5.)albedo*=.64+.48*texture2D(grit,uv*vec2(.15,8.)).r;
+  if(kind==5.){
+   float ripple=texture2D(grit,uv*vec2(.81,.78)).r*.052;
+   albedo*=.70+.58*texture2D(grit,(uv+vec2(ripple,0.))*vec2(6.1,.43)).r;
+  }
   albedo=mix(albedo,vec3(.25,.135,.058),oxidized*.79);
   gloss=kind==2.?.15:.06;
  }
  vec3 cold=vec3(.865,1.,.946);
+ if(warm)cold=stage==1.?vec3(1.18,1.067,.9):vec3(1.15,.97,.796);
+ if(stage==3.)cold=vec3(.96,1.04,.95);
+ if(stage==4.)cold=vec3(.99,.949,.824);
+ if(stage==6.)cold=vec3(.809,.976,1.065);
  vec3 rgb=vec3(0.);
  float diffuse=.0,shine=0.,fogLight=0.,power=0.;
  vec3 reflection=vec3(0.);
@@ -206,12 +290,16 @@ void main(){
  for(int i=0;i<8;i++){
   vec4 f=lamps[i];
   if(kind==20.+float(i))power=f.w;
+  bool wing=f.y<0.;
+  f.y=abs(f.y);
   vec3 L=f.xyz-p;
-  bool wing=abs(f.x)>.2;
   vec2 local=wing?L.zx:L.xz;
   float strength=f.w;
-  if(wing)strength*=1.-smoothstep(1.3,2.31,p.z);
-  else if(f.z>1.)strength*=1.-smoothstep(1.29,2.41,abs(p.x));
+  if(stage==0.||stage==4.){
+   if(wing)strength*=1.-smoothstep(1.3,2.31,p.z);
+   else if(f.z>1.)strength*=1.-smoothstep(1.29,2.41,abs(p.x));
+  }
+  if(stage==5.&&eye.z*p.z<0.&&p.z*f.z<0.)strength*=.6;
   vec3 toLight=L*inversesqrt(dot(L,L)+.001);
   float ndl=max(0.,dot(N,toLight));
   float r2=sq(local.x)+sq(max(abs(local.y)-.46,0.))+.44*sq(L.y);
@@ -238,6 +326,8 @@ void main(){
   }
  }
  float indirect=.12+.072*sat(p.y*.42)+.024*(1.-sat(d*.1));
+ if(warm)indirect+=.07;
+ if(stage==3.)indirect+=.028;
  float lit=indirect+diffuse*1.33;
  rgb=albedo*cold*lit*ao+shine*cold;
  if(kind==1.){
@@ -250,15 +340,37 @@ void main(){
   vec3 ink=texture2D(graphic,n.xy).rgb;
   rgb=ink*paint.rgb;
   if(kind==40.)rgb*=mix(.82,.55,smoothstep(3.,11.,d));
-  if(kind==41.)rgb*=.58;
+  if(kind==41.)rgb*=.66;
+  if(kind==45.)rgb*=1.7;
   if(kind==44.)rgb*=signalGain;
  }
+ if(stage==0.){
  // Red pilot lamps and a weak, cool spill over the route plan.
  float indicator=min(distance(p,vec3(-1.264,1.869,9.01)),distance(p,vec3(1.264,1.869,2.508)));
  rgb+=vec3(.33,.017,.005)/(1.+sq(indicator)*94.);
  if(p.z<-.95)rgb+=cold*.089/(1.+sq(p.x)*1.75+sq(p.y-2.36)*4.);
+ }else{
+  vec2 pilot=stage==4.?vec2(-1.264,2.946):stage==5.?vec2(1.264,3.165):vec2(3.047,-6.759);
+  if(stage>=4.)rgb+=vec3(.45,.021,.005)/(1.+94.*sq(distance(p,vec3(pilot.x,1.869,pilot.y))));
+  if(stage==4.)rgb+=vec3(.44,.025,.013)/(1.+19.*sq(distance(vec3(abs(p.x),p.y,p.z),vec3(1.182,2.283,4.17))));
+  vec3 plan=p-vec3(0.,2.388,profile.y);
+  if(abs(plan.z)<.64)rgb+=cold*.098/(1.+sq(plan.x)*1.75+sq(plan.y)*4.+sq(plan.z)*11.);
+  if(stage==1.){
+   if(N.x<-.95&&p.x>1.395)rgb*=.41+.59*smoothstep(.432,.607,length(p.zy-vec2(3.61,1.648)));
+   if(kind==12.)rgb+=vec3(.085,.104,.113)+vec3(.31,.285,.206)*stroke(V.y-.26,.207);
+   rgb+=vec3(1.,.69,.38)*(.214/(1.+sq(abs(p.x)-1.192)*32.+sq(p.y-2.82)*28.))*smoothstep(1.94,2.59,p.z);
+   rgb+=vec3(.291,.31,.282)/(1.+sq(p.x+3.25)*1.8+sq(p.y-1.99)*1.9+sq(p.z+.67)*7.);
+  }
+  if(warm){
+   float wall=stage==1.?p.x:abs(p.x);
+   float nearest=stage==1.?min(abs(p.z-4.715),abs(p.z-2.56)):min(abs(p.z-2.6),abs(p.z-5.45));
+   rgb+=vec3(.589,.329,.138)/(1.+sq(wall-1.243)*20.+sq(p.y-1.85)*4.+sq(nearest)*22.);
+  }
+  if(stage==3.)rgb+=vec3(.278,.107,.019)/(1.+sq(p.x-7.)*4.+sq(p.y-2.52)*14.+sq(p.z+4.166)*19.);
+ }
  float extinction=0.,swirl=0.;
  float base=layerBase-.21-.88*max(0.,layerDensity-.65);
+ if(stage==6.)base=max(base,1.85);
  if(p.y>base-.52){
   for(int k=0;k<4;k++){
    vec3 at=mix(eye,p,(float(k)+.5)*.25);
@@ -270,7 +382,12 @@ void main(){
    swirl+=density*(eddy*.275+fold*.15-.208);
   }
  }
- float alpha=1.-exp(-.245*d*layerDensity*extinction);
+ float alpha=(1.-exp(-.245*d*layerDensity*extinction))*smoothstep(base-.52,base-.045,p.y);
+ if(stage==2.||stage==6.){
+  float zone=(1.-smoothstep(.08,1.61,p.z-profile.w))*smoothstep(1.64,2.48,p.y);
+  alpha*=1.-.62*zone;
+  rgb+=vec3(.216,.208,.193)*stroke(p.y-2.438,.472)*zone;
+ }
  float hazeMix=1.-exp(-d*haze*1.86);
  vec3 veil=vec3(.029,.043,.041);
  rgb=mix(rgb,veil,hazeMix);
@@ -280,11 +397,60 @@ void main(){
  rgb=mix(rgb,smokeShade,alpha*(1.-.76*lamp-.84*safety));
  rgb+=cold*fogLight*(.66+.39*alpha+.28*swirl);
  // Centred pilot glow on the emergency unit's two heads.
- if(p.z<-.97&&abs(p.x)<.72&&p.y>2.18){
+ if(abs(p.z-profile.y)<.66&&abs(p.x)<.72&&p.y>2.18){
   float radius=length(vec2(abs(p.x)-.249,p.y-2.493));
-  rgb+=vec3(.58,.64,.54)/(1.+79.*radius*radius);
+  rgb+=vec3(.58,.64,.54)*stroke(p.z-profile.y,.66)*stroke(p.y-2.493,.312)*stroke(abs(p.x)-.249,.47)/(1.+79.*radius*radius);
  }
  rgb*=mix(1.,.53,smoothstep(4.,15.,d))+.19*safety*smoothstep(4.,15.,d);
+ // The threshold smoke fills a volume in the affected wing only.
+ // Stop every ray at its first opaque surface so the cloud cannot cross a wall.
+ if(stage==4.&&p.x*profile.z>2.34&&eye.x*profile.z<2.42){
+  float dir=profile.z;
+  float depth=max(.0,p.x*dir-2.34);
+  float span=min(2.85,depth),sum=0.,scattered=0.;
+  for(int j=0;j<6;j++){
+   float off=span*(float(j)+.5)/6.;
+   vec3 pt=eye+ray*((2.34+off-dir*eye.x)/max(.05,ray.x*dir));
+   vec2 v=pt.zy+vec2(.23,-.35)*off;
+   float broad=texture2D(grit,v*.274+vec2(.044,-.101)*t).r;
+   float detail=texture2D(grit,v*.643+vec2(-.08,-.145)*t).g;
+   float roll=broad*.72+detail*.28;
+   float rho=smoothstep(.18,.8,roll+.49*off+.134*pt.y-.67);
+   float opacity=1.-exp(-rho*span*.77);
+   scattered+=(1.-sum)*opacity*(.42+roll);
+   sum+=(1.-sum)*opacity;
+  }
+  float soot=clamp(sum+smoothstep(2.33,3.32,depth)*.09,0.,1.);
+  vec3 cloud=vec3(.024,.026,.023)+vec3(.143,.14,.13)*scattered*scattered*(.67+.23*p.y);
+  rgb=mix(rgb,cloud,soot);
+ }
+ // No glow, soot decal or icon gives away the door.
+ // Smoke emerges at the lintel and rolls upwards into the hall.
+ if((stage==2.||stage==6.)&&ray.z<-.01&&p.y>2.095&&eye.z>profile.w){
+  float small=step(5.,stage),opacity=0.,mist=0.;
+  float reach=mix(.65,.342,small);
+  float start=max(profile.w+.02,p.z);
+  float end=min(eye.z,profile.w+reach);
+  if(start<end){
+   for(int j=0;j<5;j++){
+    float z=mix(start,end,(float(j)+.5)/5.);
+    vec3 v=eye+ray*((z-eye.z)/ray.z);
+    float q=(z-profile.w)/reach;
+    vec2 st=vec2(v.x-profile.z,v.y-2.273);
+    float flow=texture2D(grit,st*vec2(.704,.954)+vec2(.064*t,-.204*t)+q*.43).r;
+    float curl=texture2D(grit,st*vec2(1.82,2.12)-vec2(.08*t,.319*t)+q*.297).g;
+    float height=q*q*mix(.765,.355,small)+.013+(flow-.5)*(.025+.135*q);
+    float w=(.054+.41*q)*mix(1.,.82,small);
+    float cloud=1.-smoothstep(w*.27,w,abs(st.y-height));
+    cloud*=1.-smoothstep(.49,.734+.23*q,abs(st.x+.083*q*sin(t+flow*4.)));
+    cloud*=smoothstep(.216,.738,flow*.64+curl*.36+.09)*(1.-q*.61);
+    opacity+=cloud;mist+=cloud*flow;
+   }
+   float ink=(1.-exp(-opacity*mix(1.91,1.45,small)))*min(1.,(end-start)/(.35*reach));
+   vec3 smoke=mix(vec3(.023,.021,.018),vec3(.027,.033,.035),small)+vec3(.078,.078,.08)*mist/max(.1,opacity);
+   rgb=mix(rgb,smoke,ink);
+  }
+ }
  vec2 st=gl_FragCoord.xy/viewport-.5;
  rgb*=1.-.52*dot(st,st);
  gl_FragColor=vec4(max(vec3(0.),rgb),1.);
@@ -293,17 +459,19 @@ void main(){
 function wardBatch(items,signs){
  let count=0;
  for(const o of items)if(o.visible)count+=o.verts.length/6;
- const vertices=new Float32Array((count+6*signs.length)*10);
+ const vertices=new Float32Array((count+6*signs.length)*12);
  let k=0;
- function add(list,color,kind){
+ function add(list,color,kind,uv){
   for(let j=0;j<list.length;j+=6){
    for(let i=0;i<6;i++)vertices[k++]=list[j+i];
    vertices[k++]=color[0];vertices[k++]=color[1];vertices[k++]=color[2];vertices[k++]=kind;
+   vertices[k++]=uv?(list[j+uv[0]]+uv[1])/24:-1;
+   vertices[k++]=uv?(list[j+1]+uv[2])/24:-1;
   }
  }
- for(const o of items)if(o.visible)add(o.verts,o.c,o.lamp===undefined?o.kind:20+o.lamp);
+ for(const o of items)if(o.visible)add(o.verts,o.c,o.lamp===undefined?o.kind:20+o.lamp,o.wallUV);
  for(const p of signs){
-  const tag=p.guide?44:p.part==='lens'?43:p.part==='speaker'?42:p.wardInk?41:40;
+  const tag=p.backlit?45:p.guide?44:p.part==='lens'?43:p.part==='speaker'?42:p.wardInk?41:40;
   add(p.vertices,[1,1,1],tag);
  }
  return {vertices,count};
@@ -317,13 +485,13 @@ function createWardDisplay(gl){
  }
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
- const attr=['pos','normal','surface'].map(name=>gl.getAttribLocation(program,name));
+ const attr=['pos','normal','surface','occUV'].map(name=>gl.getAttribLocation(program,name));
  const u={};
- for(const name of ['vp','eye','viewport','t','layerBase','layerDensity','haze','graphic','grit','mask','lamps[0]','signalGain']){
+ for(const name of ['vp','eye','viewport','t','layerBase','layerDensity','haze','graphic','grit','mask','lamps[0]','signalGain','profile']){
   u[name]=gl.getUniformLocation(program,name);
  }
  const surfaceBuffer=gl.createBuffer(),grit=gl.createTexture(),mask=gl.createTexture();
- let lastScene=null,count=0;
+ let lastScene=null,lastClosed=false,count=0;
  const lightData=new Float32Array(8*4);
  function upload(tex,size,data,repeat){
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
@@ -334,36 +502,35 @@ function createWardDisplay(gl){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.generateMipmap(gl.TEXTURE_2D);
  }
- function build(){
+ function build(id,closed){
   gl.activeTexture(gl.TEXTURE0);
-  if(!lastScene){
-   upload(grit,512,wardNoise(),true);
-   // Neither the random choice nor the blinking state alters any fixed shape.
-   upload(mask,1024,bakeWardAO(objects),false);
-  }
+  if(!lastScene)upload(grit,512,wardNoise(),true);
+  const ao=id==='B06'?bakeWardAO:bakeInteriorAO;
+  upload(mask,1024,ao(objects),false);
+  lastClosed=closed;
   for(const p of posters)drawPrint(p,true);
   const batch=wardBatch(objects,posters);
   count=batch.count;
   gl.bufferData(gl.ARRAY_BUFFER,batch.vertices,gl.STATIC_DRAW);
   lastScene=objects;
  }
- function render(t,env,eyeX,eyeZ){
+ function render(t,env,eyeX,eyeZ,id,side,closed){
   // Bound fragment cost on high-DPI phones and foldables.
   const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
   const scale=Math.min(devicePixelRatio,1.5,Math.sqrt(1300000/(width*height)));
   const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
   try{
    gl.bindBuffer(gl.ARRAY_BUFFER,surfaceBuffer);
-   if(lastScene!==objects)build();
+   if(lastScene!==objects||lastClosed!==closed)build(id,closed);
    // Finish all Canvas2D texture transfers before starting the first frame.
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
    gl.viewport(0,0,w,h);
    gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clearDepth(1);
    gl.clearColor(.034,.042,.039,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.useProgram(program);
-   for(let i=0;i<3;i++){
+   for(let i=0;i<4;i++){
     gl.enableVertexAttribArray(attr[i]);
-    gl.vertexAttribPointer(attr[i],i===2?4:3,gl.FLOAT,false,40,12*i);
+    gl.vertexAttribPointer(attr[i],[3,3,4,2][i],gl.FLOAT,false,48,[0,12,24,40][i]);
    }
    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,grit);gl.uniform1i(u.grit,1);
    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,mask);gl.uniform1i(u.mask,2);
@@ -377,9 +544,13 @@ function createWardDisplay(gl){
    gl.uniform1f(u.t,t);gl.uniform1f(u.haze,env.haze+.021*R/100);
    gl.uniform1f(u.layerBase,env.layerBase);gl.uniform1f(u.layerDensity,env.layerDensity);
    gl.uniform1f(u.signalGain,posters.find(p=>p.guide)?.gain??1);
+   const stage=testRoute.indexOf(id)+1;
+   const source=(id==='A01'||id==='B03')?plans[id].doors[side===-1?0:1]:[side,0];
+   gl.uniform4f(u.profile,stage,plans[id].map[1],source[0],source[1]+.189);
+   lightData.fill(0);
    for(let i=0;i<fixtures.length;i++){
     const f=fixtures[i],j=i*4;
-    lightData[j]=f.x;lightData[j+1]=f.y;lightData[j+2]=f.z;lightData[j+3]=env.powers[i];
+    lightData[j]=f.x;lightData[j+1]=f.cross?-f.y:f.y;lightData[j+2]=f.z;lightData[j+3]=env.powers[i];
    }
    gl.uniform4fv(u['lamps[0]'],lightData);
    gl.enable(gl.CULL_FACE);
@@ -397,5 +568,5 @@ function createWardDisplay(gl){
    gl.useProgram(prog);
   }
  }
- return {render};
+ return {render,scene:()=>lastScene};
 }

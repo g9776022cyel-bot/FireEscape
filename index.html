@@ -32,7 +32,7 @@
 #ward-menu{background:#101b19a8;border-color:#cce1d559}
 #ward-start:hover{background:#fbfff7}
 @media(max-width:640px){.ward-intro section{align-items:flex-start;flex-direction:column}.ward-intro nav{width:100%}#ward-start{flex:1}.ward-intro h1{font-size:clamp(26px,8vw,38px)}#overlay.ward-intro{background:linear-gradient(to top,#040b0bf7,transparent 56%);padding-bottom:max(7vh,env(safe-area-inset-bottom))}}
-</style></head><body><canvas id="view"></canvas><div id="fade"></div><div id="hud"><div id="voice-caption"></div><div id="top"><button id="guide-audio" hidden>語音開啟</button><div class="timer"><div id="time">00:30</div><div id="stage"></div></div><button id="pause">Ⅱ</button></div><div id="cross"></div><div id="thought"></div><button id="act"></button><div id="move" class="stick"><div></div><span>移動</span></div></div><div id="map-detail"><canvas id="map-copy" width="1080" height="720"></canvas><button id="map-close">收起平面圖</button></div><div id="overlay"></div><div id="rotate">建議將手機轉為橫向</div><script src="./exit-lights.js?v=0.0.8"></script><script src="./scenes.js?v=0.0.8"></script><script src="./ward-model.js?v=0.0.8"></script><script src="./ward-light.js?v=0.0.8"></script><script>'use strict';
+</style></head><body><canvas id="view"></canvas><div id="fade"></div><div id="hud"><div id="voice-caption"></div><div id="top"><button id="guide-audio" hidden>語音開啟</button><div class="timer"><div id="time">00:30</div><div id="stage"></div></div><button id="pause">Ⅱ</button></div><div id="cross"></div><div id="thought"></div><button id="act"></button><div id="move" class="stick"><div></div><span>移動</span></div></div><div id="map-detail"><canvas id="map-copy" width="1080" height="720"></canvas><button id="map-close">收起平面圖</button></div><div id="overlay"></div><div id="rotate">建議將手機轉為橫向</div><script src="./exit-lights.js?v=0.0.9"></script><script src="./scenes.js?v=0.0.9"></script><script src="./ward-model.js?v=0.0.9"></script><script src="./interiors.js?v=0.0.9"></script><script src="./ward-light.js?v=0.0.9"></script><script>'use strict';
 // Scene units are metres. The WebGL fallback also displays the evacuation plans.
 const $=id=>document.getElementById(id), canvas=$('view'), gl=canvas.getContext('webgl',{antialias:true,alpha:false});
 const overlay=$('overlay');
@@ -93,7 +93,7 @@ function boundaries(rects){
 function corridorWall({axis,v,a,b,side}){
  const mid=(a+b)/2,len=b-a,vertical=axis==='x';
  const piece=(y,h,d,offset,color,kind,solid=false)=>box(vertical?v+side*offset:mid,y,vertical?mid:v+side*offset,vertical?d:len,h,vertical?len:d,color,kind,solid);
- piece(1.5,3,.18,0,colors.wall,0,true);
+ piece(1.5,3,.18,0,colors.wall,0,true).wallFace={axis,v,a,b,side};
  piece(.08,.16,.035,.105,[.27,.31,.29],2);piece(.51,.81,.025,.102,[.53,.55,.49],0);piece(1.02,.065,.045,.112,[.31,.35,.32],2);
 }
 function lamp(x,z,i){
@@ -170,10 +170,10 @@ function room(id){
   }else corridorWall(w);
  }
  plan.lamps.forEach(([x,z],i)=>{
-  if(id==='B06'&&typeof tubeHousing==='function')tubeHousing(x,z,i);
-  else lamp(x,z,i);
+  tubeHousing(x,z,i,acrossHall(id,x,z));
  });
  floorMap=board(plan,id);
+ if(id!=='B06')dressInterior(id,plan);
 }
 function atmosphere(t){
  const p=plans[current],progress=Math.max(0,Math.min(1,1-remaining/levels[current].time)),severity=Math.min(.92,p.severity+idx*.045+progress*.10);
@@ -191,16 +191,16 @@ function atmosphere(t){
  return {severity,powers,ambient:.29-severity*.23,layerBase:3-(.12+severity*1.13),layerDensity:.35+severity*.86,haze:.014+severity*.029};
 }
 function target(x,y,z,r,txt,act,fn,enabled=()=>true){targets.push({x,y,z,r,txt,act,fn,enabled});}
-function door(x,z,bad,insulated=false,interactive=true){let material=insulated?colors.metal:colors.wood;box(x,1.2,z,1.63,2.42,.17,colors.frame,2);box(x,1.13,z+.10,1.45,2.24,.10,material,insulated?2:5,true);for(let dx of [-.755,.755])box(x+dx,1.16,z+.16,.055,2.33,.08,colors.frame,2);box(x,2.33,z+.16,1.57,.07,.08,colors.frame,2);box(x,0.055,z+.17,1.42,.08,.025,[.38,.40,.37],2);for(let y of [.34,1.85])box(x-.67,y,z+.18,.055,.13,.035,[.58,.59,.54],2);if(insulated){box(x-.38,2.10,z+.19,.28,.095,.10,[.50,.52,.49],2);box(x-.19,2.17,z+.22,.36,.025,.035,[.54,.56,.52],2)}else{for(let dx of [-.48,.48])box(x+dx,1.36,z+.159,.018,1.42,.018,[.34,.22,.14],5);for(let y of [.65,2.07])box(x,y,z+.159,.97,.018,.018,[.34,.22,.14],5)}box(x+.52,1.05,z+.18,.15,.052,.075,colors.brass,2);box(x+.53,1.05,z+.165,.07,.15,.026,colors.black,2);box(x,2.265,z+.17,1.40,.025,.02,colors.black,2);if(!interactive)return;const go=()=>complete(!bad,bad?(insulated?[10,34,20]:[28,16,18]):[0,0,3]);target(x+.52,1.05,z+.23,.18,bad&&!insulated?'溫溫的。':'門把摸起來不燙。','穿過這道門',go);target(x,1.48,z+.18,.50,bad&&!insulated?'摸起來有點熱。':'摸起來不熱。','穿過這道門',go);target(x,2.28,z+.20,.27,bad?(insulated?'好像有一點煙滲進來……':'有煙滲入。'):'沒有煙。','穿過這道門',go);if(bad)for(let i=0;i<(insulated?12:32);i++)puffs.push({x:x-.65+Math.random()*1.3,y:2.29,z:z+.21,seed:Math.random(),size:insulated?.075:.15});}
+function door(x,z,bad,insulated=false,interactive=true){let material=insulated?colors.metal:colors.wood;box(x,1.2,z,1.63,2.42,.17,colors.frame,2);box(x,1.13,z+.10,1.45,2.24,.10,material,insulated?2:5,true);for(let dx of [-.755,.755])box(x+dx,1.16,z+.16,.055,2.33,.08,colors.frame,2);box(x,2.33,z+.16,1.57,.07,.08,colors.frame,2);box(x,0.055,z+.17,1.42,.08,.025,[.38,.40,.37],2);for(let y of [.34,1.85])box(x-.67,y,z+.18,.055,.13,.035,[.58,.59,.54],2);if(insulated){box(x-.38,2.10,z+.19,.28,.095,.10,[.50,.52,.49],2);box(x-.19,2.17,z+.22,.36,.025,.035,[.54,.56,.52],2)}else{for(let dx of [-.48,.48])box(x+dx,1.36,z+.159,.018,1.42,.018,[.34,.22,.14],5);for(let y of [.65,2.07])box(x,y,z+.159,.97,.018,.018,[.34,.22,.14],5)}box(x+.52,1.05,z+.18,.15,.052,.075,colors.brass,2);box(x+.53,1.05,z+.165,.07,.15,.026,colors.black,2);box(x,2.265,z+.17,1.40,.025,.02,colors.black,2);finishDoor(x,z,insulated);if(!interactive)return;const go=()=>complete(!bad,bad?(insulated?[10,34,20]:[28,16,18]):[0,0,3]);target(x+.52,1.05,z+.23,.18,bad&&!insulated?'溫溫的。':'門把摸起來不燙。','穿過這道門',go);target(x,1.48,z+.18,.50,bad&&!insulated?'摸起來有點熱。':'摸起來不熱。','穿過這道門',go);target(x,2.28,z+.20,.27,bad?(insulated?'好像有一點煙滲進來……':'有煙滲入。'):'沒有煙。','穿過這道門',go);if(bad)for(let i=0;i<(insulated?12:32);i++)puffs.push({x:x-.65+Math.random()*1.3,y:2.29,z:z+.21,seed:Math.random(),size:insulated?.075:.15});}
 const levels={...extraLevels,A01:{name:'兩扇門的溫度',time:40,reason:'一般門把或門板已有熱感、上方門縫滲煙，均是危險線索；不應只憑單一線索判斷安全。'},B03:{name:'同樣冰冷的門把',time:48,reason:'隔熱門扇與把手不熱，仍可能有火煙。上方門縫微量滲煙是本關關鍵線索。'},B02:{name:'身後的防火門',time:45,reason:'防火門被卡住會使火煙蔓延。已通過且可安全順手操作時，移除障礙物使其關閉；不可冒險折返火場。'}};
 let run=[],idx=0,state='menu',B=0,R=0,V=0,remaining=0,report=[],seen=new Set(),newCount=0,px=0,pz=4,yaw=0,pitch=0,active=null,passed=false,closed=false,blocker=null,shut=null,independent='',noteUntil=0,last=performance.now(),keys={},move=[0,0],current='A01',badSide=0;
 try{seen=new Set(JSON.parse(localStorage.getItem('fireEscapeSeen')||'[]'))}catch(e){}
 function addSeen(id){if(!seen.has(id)){seen.add(id);newCount++;try{localStorage.setItem('fireEscapeSeen',JSON.stringify([...seen]))}catch(e){}}}
-function setup(id){
- resetControls();hideMap();current=id;room(id);[px,pz]=plans[id].spawn;yaw=0;pitch=0;passed=closed=false;blocker=shut=null;independent='';noteUntil=0;active=null;remaining=levels[id].time;addSeen(id);
+function setup(id,preview=false){
+ resetControls();hideMap();current=id;room(id);[px,pz]=plans[id].spawn;yaw=0;pitch=0;passed=closed=false;blocker=shut=null;independent='';noteUntil=0;active=null;remaining=levels[id].time;if(!preview)addSeen(id);
  $('thought').textContent='';$('act').style.display='none';
  $('guide-audio').hidden=id!=='B06';
- if(id==='B06'){wardJunction();loadGuide();}
+ if(id==='B06'){wardJunction();if(!preview)loadGuide();}
  else if(id==='A05')home();
  else if(id==='A02')liftLobby();
  else if(id==='A04')smokeFork();
@@ -212,24 +212,25 @@ function setup(id){
   let openDoor=box(-1.23,1.18,-.85,.10,2.32,1.7,colors.metal,2,true);
   blocker=box(-.78,.22,-1.35,.55,.44,.55,[.61,.42,.23],2,true);
   shut=box(0,1.15,0,2.65,2.3,.11,colors.metal,2,true);shut.visible=false;
-  target(-.75,.30,-1.30,.34,'這個箱子卡住了門。','移除障礙物',()=>{closed=true;blocker.visible=false;openDoor.visible=false;shut.visible=true;independent='門關上了。';noteUntil=performance.now()+1400;},()=>passed&&!closed&&pz<-.48);
+  const shutKit=fireBarrier(blocker);
+  target(-.75,.30,-1.30,.34,'這個箱子卡住了門。','移除障礙物',()=>{closed=true;blocker.visible=false;openDoor.visible=false;shut.visible=true;shutKit();independent='門關上了。';noteUntil=performance.now()+1400;},()=>passed&&!closed&&pz<-.48);
   target(0,1.3,.13,.65,'門被障礙物卡住，關不上。','穿過這道門',()=>{independent='往前走，穿過門框。';noteUntil=performance.now()+1000;},()=>!passed&&pz>0);
-  const [x,end]=plans[id].doors[0];box(x,1.17,end,1.75,2.34,.13,colors.metal,2,true);exitFixture(x,-6.91);target(x,1.32,end+.11,.8,'下一道安全門。','穿過這道門',()=>complete(closed,closed?[0,0,3]:[0,22,15]),()=>passed);
+  const [x,end]=plans[id].doors[0];box(x,1.17,end,1.75,2.34,.13,colors.metal,2,true);finishSafetyDoor(x,end);exitFixture(x,-6.91);target(x,1.32,end+.11,.8,'下一道安全門。','穿過這道門',()=>complete(closed,closed?[0,0,3]:[0,22,15]),()=>passed);
  }
  $('stage').textContent=`測試 ${idx+1} / ${run.length} · ${id}`;hud();
 }
 function menu(){
- if(visualState==='deferred'){visualState='loading';initVisual();}
+
  stopGuide();
  hideMap();resetControls();state='menu';$('hud').style.display='none';overlay.style.display='flex';
  const names={A05:'住家門廳',A01:'兩扇門的溫度',A02:'電梯還亮著',A04:'煙從轉角湧出',B02:'身後的防火門',B03:'同樣冰冷的門把'};
- overlay.innerHTML=`<div class="panel lobby"><div class="eyebrow">NIWEI　/　測試版 0.0.8</div>
+ overlay.innerHTML=`<div class="panel lobby"><div class="eyebrow">NIWEI　/　測試版 0.0.9</div>
   <h1>第十道出口</h1>
   <div id="levels"><button id="all">開始六關挑戰　→</button>
   ${testRoute.map(id=>`<button data-id="${id}"><span>${id}</span>${names[id]}</button>`).join('')}
-  <button class="preview" data-id="B06"><span>B06</span>會說話的出口　·　寫實場景試玩</button></div>
+  <button class="preview" data-id="B06"><span>B06</span>會說話的出口　·　聲光引導</button></div>
   <small>左搖桿移動，滑動畫面轉頭，準星對準後按下互動鍵。<br>電腦可用 WASD 移動、滑鼠拖曳轉頭、E 互動。</small>
-  <small id="asset-status">正在載入場景…</small></div>`;
+  <small id="asset-status">即時光影 · 7 個場景</small></div>`;
  $('all').onclick=()=>prepareRun([...testRoute]);
  overlay.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>prepareRun([b.dataset.id]));
  updateAssetStatus();
@@ -379,43 +380,45 @@ function renderLegacy(t,env){gl.useProgram(prog);let w=Math.max(1,Math.round(can
   const b=billow(i,t);draw(smokeQuad(b.x,b.y,b.z,b.size*1.2,b.size),[b.alpha,0,0],9);
  }
  for(let o of [...puffs].sort((a,b)=>Math.hypot(b.x-px,b.z-pz)-Math.hypot(a.x-px,a.z-pz))){let q=(t*.24+o.seed)%1,sz=o.size*(2.2+q*4.4);draw(smokeQuad(o.x+Math.sin(q*4+o.seed)*.12,o.y+q*.32,o.z+q*.30,sz*1.5,sz),[.23,.23,.21],4)}gl.depthMask(true);gl.disable(gl.BLEND);}
-let visual=null,visualState='loading';
-function updateAssetStatus(){const el=$('asset-status');if(!el)return;if(visual){const a=visual.status();el.textContent='Three.js PBR · Poly Haven '+a.loaded+'/9 貼圖'+(a.failed?'（'+a.failed+' 張未載入，使用備援）':'');}else el.textContent=visualState==='fallback'?'外部引擎未載入：目前使用 WebGL 備援':'正在初始化 Three.js PBR…';}
-async function initVisual(){try{const m=await import('./renderer.js?v=0.0.8');visual=await m.createVisual(canvas);visual.activate();visualState='ready';updateAssetStatus();}catch(e){visualState='fallback';console.warn('PBR renderer unavailable',e);updateAssetStatus();}}
+let visual=null,visualState='local';
+function updateAssetStatus(){const el=$('asset-status');if(!el)return;if(visualState==='local'){el.textContent='即時光影 · 7 個場景';return;}if(visual){const a=visual.status();el.textContent='Three.js PBR · Poly Haven '+a.loaded+'/9 貼圖'+(a.failed?'（'+a.failed+' 張未載入，使用備援）':'');}else el.textContent=visualState==='fallback'?'外部引擎未載入：目前使用 WebGL 備援':'正在初始化 Three.js PBR…';}
+async function initVisual(){try{const m=await import('./renderer.js?v=0.0.9');visual=await m.createVisual(canvas);visual.activate();visualState='ready';updateAssetStatus();}catch(e){visualState='fallback';console.warn('PBR renderer unavailable',e);updateAssetStatus();}}
 let wardDisplay=null,wardFailed=false;
 function render(t){
  if(guideSpeaker)updateGuide(t);
  const env=atmosphere(t);
- // Use one local, batched WebGL pass for B06 even if the external PBR engine is offline.
- if(current==='B06'&&!wardFailed&&typeof createWardDisplay==='function'){
+ // One local batched pass for every stage. Keep the original two renderers as fallbacks.
+ if(!wardFailed&&typeof createWardDisplay==='function'){
   try{
-   const firstFrame=!wardDisplay;
+   const firstFrame=!wardDisplay||wardDisplay.scene()!==objects;
    wardDisplay??=createWardDisplay(gl);
    // Pass the player coordinates explicitly across classic script boundaries.
-   wardDisplay.render(t,env,px,pz);
+   wardDisplay.render(t,env,px,pz,current,badSide,closed);
    if(firstFrame&&state==='playing')last=performance.now();
    if(visual)visual.activate(false);
    return;
   }catch(error){
    wardFailed=true;
-   console.warn('B06 lighting unavailable',error);
+   console.warn('Local scene lighting unavailable',error);
   }
  }
+ if(visualState==='local'){visualState='loading';void initVisual();}
  if(visual)visual.activate();
  if(visual){try{visual.render({objects,puffs,fixtures,posters,billow,doors:plans[current].doors,env,px,pz,yaw,pitch,shake:cameraShake(t),R,V,id:current,t});return;}catch(e){console.warn('PBR frame failed; using WebGL fallback',e);visual.dispose();visual=null;visualState='fallback';updateAssetStatus();}}renderLegacy(t,env);}
 function frame(now){let elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.05,elapsed);last=now;if(state==='playing'){remaining-=elapsed;if(!mapOpen){let turn=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.8*dt,tilt=((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*1.4*dt;yaw+=turn;pitch=Math.max(-1.25,Math.min(1.25,pitch+tilt));let mx=move[0]+(keys.KeyD?1:0)-(keys.KeyA?1:0),my=-move[1]+(keys.KeyW?1:0)-(keys.KeyS?1:0),len=Math.max(1,Math.hypot(mx,my));let speed=3*(1-.4*B/100)*dt;let dx=(Math.cos(yaw)*mx+Math.sin(yaw)*my)*speed/len,dz=(Math.sin(yaw)*mx-Math.cos(yaw)*my)*speed/len;if(!blocked(px+dx,pz))px+=dx;if(!blocked(px,pz+dz))pz+=dz;if(current==='B02'&&!passed&&pz<-.60){passed=true;independent='留著門好嗎？';noteUntil=now+2500}}if(remaining<=0){report.push({id:current,ok:false,timeout:true,delta:[0,0,0]});finish('錯失逃生時機')}else{select();hud()}}render(now/1000);requestAnimationFrame(frame)}
-function wardPreview(){
- // A cold open to the playable scene. No timer, unlock, audio or random outcome is carried into a run.
- state='preview';current='B06';remaining=levels.B06.time;
- room(current);wardJunction();[px,pz]=plans.B06.spawn;
+function scenePreview(id){
+ state='preview';setup(id,true);
  overlay.classList.add('ward-intro');
- overlay.innerHTML='<section><div><div class="mark">第十道出口　/　B06</div><h1>會說話的出口</h1><small>25 秒內，從兩扇安全門中選一扇離開。<br>左搖桿移動，滑動畫面轉頭。建議開啟聲音。</small></div><nav><button id="ward-menu">主選單</button><button id="ward-start">開始試玩　→</button></nav></section>';
- $('ward-start').onclick=()=>{overlay.classList.remove('ward-intro');start(['B06']);};
+ const hint=id==='B06'?'從兩扇安全門中選一扇離開。':'找出安全的逃生路線。';
+ overlay.innerHTML=`<section><div><div class="mark">第十道出口　/　${id}</div><h1>${levels[id].name}</h1><small>${levels[id].time} 秒內，${hint}<br>左搖桿移動，滑動畫面轉頭。建議開啟聲音。</small></div><nav><button id="ward-menu">主選單</button><button id="ward-start">開始試玩　→</button></nav></section>`;
+ $('ward-start').onclick=()=>{overlay.classList.remove('ward-intro');start([id]);};
  $('ward-menu').onclick=()=>{overlay.classList.remove('ward-intro');menu();};
 }
-if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='B06'){
- visualState='deferred';wardPreview();render(performance.now()/1000);requestAnimationFrame(frame);
+const requested=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scene');
+if([...testRoute,'B06'].includes(requested)){
+ scenePreview(requested);render(performance.now()/1000);
 }else{
-room('A01');plans.A01.doors.forEach(([x,z],i)=>door(x,z,i===1));[px,pz]=plans.A01.spawn;remaining=levels.A01.time;menu();requestAnimationFrame(frame);void initVisual();
+ setup('A05',true);menu();
 }
+requestAnimationFrame(frame);
 </script></body></html>

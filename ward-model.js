@@ -30,8 +30,8 @@ function wardRod(axis,x,y,z,length,r,c,kind=2,sides=12){
  const o={x,y,z,w:size[0],h:size[1],d:size[2],verts,kind,c,visible:true};
  objects.push(o);return o;
 }
-function tubeHousing(x,z,i){
- const cross=x!==0,p=wardPaint;
+function tubeHousing(x,z,i,cross=x!==0){
+ const p=wardPaint;
  const block=(y,w,h,d,c)=>box(x,y,z,cross?d:w,h,cross?w:d,c,2);
  block(2.975,.32,.05,1.29,p.trim);
  block(2.939,.285,.03,1.25,p.enamel);
@@ -42,7 +42,7 @@ function tubeHousing(x,z,i){
   const tube=wardRod(cross?'x':'z',x+dx,2.889,z+dz,1.205,.026,[.9,1,.965],7,10);
   tube.lamp=i;
  }
- fixtures.push({x,y:2.889,z,index:i});
+ fixtures.push({x,y:2.889,z,index:i,cross});
 }
 
 // A shallow, wall-mounted cabinet. Wall normal points towards the corridor.
@@ -82,10 +82,10 @@ function wardHydrant(x,z,rot){
 
 // Non-interactive service rooms have inset wired glass and numbered plaques.
 // Only the two exits carry pictograms, speakers and panic bars.
-function wardServiceDoor(s,z,num){
+function wardServiceDoor(s,z,num,center=0){
  const p=wardPaint;
  function panel(u,y,offset,w,h,depth,col,kind=2){
-  box(s*(1.41-offset),y,z+s*u,depth,h,w,col,kind);
+  box(center+s*(1.41-offset),y,z+s*u,depth,h,w,col,kind);
  }
  panel(0,1.115,.035,1.21,2.23,.076,p.trim);
  panel(0,1.09,.077,1.081,2.18,.02,p.rubber);
@@ -98,12 +98,12 @@ function wardServiceDoor(s,z,num){
  panel(-.262,1.649,.102,.29,.54,.017,p.rubber);
  panel(-.262,1.649,.113,.252,.502,.01,[.127,.176,.168],10);
  panel(.379,1.048,.099,.086,.207,.012,p.trim);
- wardRod('x',s*1.28,1.05,z+s*.38,.073,.025,p.steel);
- wardRod('z',s*1.248,1.05,z+s*.316,.142,.017,p.zinc);
+ wardRod('x',center+s*1.28,1.05,z+s*.38,.073,.025,p.steel);
+ wardRod('z',center+s*1.248,1.05,z+s*.316,.142,.017,p.zinc);
  panel(0,.327,.099,.59,.234,.008,p.shadow);
  for(let j=0;j<8;j++)panel(0,.23+j*.027,.108,.566,.013,.018,p.green);
  panel(0,2.363,.044,.346,.139,.039,p.shadow);
- const sign=plate(s*1.342,2.363,z,.313,.113,String(num),'#d3d5c6','#232f2c',-s*Math.PI/2);
+ const sign=plate(center+s*1.342,2.363,z,.313,.113,String(num),'#d3d5c6','#232f2c',-s*Math.PI/2);
  sign.wardInk=true;
 }
 
