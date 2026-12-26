@@ -413,7 +413,7 @@ function wardPreview(){
  $('ward-menu').onclick=()=>{overlay.classList.remove('ward-intro');menu();};
 }
 if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='B06'){
- visualState='deferred';wardPreview();requestAnimationFrame(frame);
+ visualState='deferred';wardPreview();render(performance.now()/1000);requestAnimationFrame(frame);
 }else{
 room('A01');plans.A01.doors.forEach(([x,z],i)=>door(x,z,i===1));[px,pz]=plans.A01.spawn;remaining=levels.A01.time;menu();requestAnimationFrame(frame);void initVisual();
 }

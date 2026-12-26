@@ -14,10 +14,47 @@ try{
  const base='http://127.0.0.1:8765/';
  const fallback=process.argv.includes('--fallback');
  if(fallback)await page.route('**/renderer.js*',route=>route.fulfill({contentType:'application/javascript',body:'throw new Error("offline test");'}));
+ const renderMode=fallback?'webgl':'pbr';
+ // The direct link previews the actual game with the clock and audio stopped.
+ await page.goto(base+'?scene=B06');
+ await page.waitForFunction(()=>wardDisplay||wardFailed);
+ assert.deepEqual(await page.evaluate(()=>[state,remaining,guideSource,wardFailed]),['preview',25,null,false]);
+ // A shader object exists before the compositor presents its first frame.
+ // Check the actual horizontal screenshot above the menu for lit tubes.
+ await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+ const preview=await page.screenshot({path:'test-output/'+renderMode+'-B06-preview.png'});
+ const litPixels=await page.evaluate(async png=>{
+  const img=new Image();
+  img.src='data:image/png;base64,'+png;
+  await img.decode();
+  const c=document.createElement('canvas');
+  c.width=img.width;c.height=img.height;
+  const ctx=c.getContext('2d');
+  ctx.drawImage(img,0,0);
+  const pixels=ctx.getImageData(c.width*.4,0,c.width*.2,c.height*.47).data;
+  let count=0;
+  for(let i=0;i<pixels.length;i+=4)if(pixels[i+1]>145)count++;
+  return count;
+ },preview.toString('base64'));
+ if(litPixels<=32){
+  const info=await page.evaluate(()=>{
+   const stats=()=>{
+    render(performance.now()/1000);
+    const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+    const rgba=new Uint8Array(w*h*4);
+    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+    let bright=0;
+    for(let i=1;i<rgba.length;i+=4)if(rgba[i]>145)bright++;
+    return {w,h,bright,err:gl.getError(),start:[...rgba.slice(0,4)]};
+   };
+   return {camera:[px,pz,yaw,pitch],state,objects:objects.length,buffer:stats(),css:getComputedStyle(canvas).cssText};
+  });
+  console.log('B06 frame',JSON.stringify(info));
+ }
+ assert.ok(litPixels>32,'The horizontal B06 preview should show the fluorescent lights before starting');
  await page.goto(base);
  if(!fallback)await page.waitForFunction(()=>document.querySelector('#asset-status')?.textContent.includes('9/9'),{},{timeout:90000});
  else await page.waitForFunction(()=>document.querySelector('#asset-status')?.textContent.includes('備援'));
- const renderMode=fallback?'webgl':'pbr';
  const shot=async name=>{console.log(name);await page.screenshot({path:'test-output/'+renderMode+'-'+name+'.png'});};
  await shot('menu');
  if(!fallback)await checkTouchControls(page);
@@ -96,28 +133,8 @@ try{
   assert.equal(await page.evaluate(()=>guideSource===null),true);
   await page.locator('#quit').click();
  }
- // The direct link previews the actual game with the clock and audio stopped.
  await page.goto(base+'?scene=B06');
  await page.waitForFunction(()=>wardDisplay||wardFailed);
- assert.deepEqual(await page.evaluate(()=>[state,remaining,guideSource,wardFailed]),['preview',25,null,false]);
- // A shader object exists before the compositor presents its first frame.
- // Check the actual horizontal screenshot above the menu for lit tubes.
- await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
- const preview=await page.screenshot({path:'test-output/'+renderMode+'-B06-preview.png'});
- const litPixels=await page.evaluate(async png=>{
-  const img=new Image();
-  img.src='data:image/png;base64,'+png;
-  await img.decode();
-  const c=document.createElement('canvas');
-  c.width=img.width;c.height=img.height;
-  const ctx=c.getContext('2d');
-  ctx.drawImage(img,0,0);
-  const pixels=ctx.getImageData(c.width*.4,0,c.width*.2,c.height*.47).data;
-  let count=0;
-  for(let i=0;i<pixels.length;i+=4)if(pixels[i+1]>145)count++;
-  return count;
- },preview.toString('base64'));
- assert.ok(litPixels>32,'The horizontal B06 preview should show the fluorescent lights before starting');
  await page.setViewportSize({width:390,height:780});
  await page.waitForFunction(()=>canvas.width<canvas.height);
  await shot('B06-phone');

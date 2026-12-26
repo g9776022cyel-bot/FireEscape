@@ -352,12 +352,14 @@ function createWardDisplay(gl){
   const scale=Math.min(devicePixelRatio,1.5,Math.sqrt(1300000/(width*height)));
   const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-  gl.viewport(0,0,w,h);
-  gl.clearColor(.034,.042,.039,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.useProgram(program);
   try{
    gl.bindBuffer(gl.ARRAY_BUFFER,surfaceBuffer);
    if(lastScene!==objects)build();
+   // Finish all Canvas2D texture transfers before starting the first frame.
+   gl.viewport(0,0,w,h);
+   gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
+   gl.clearColor(.034,.042,.039,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   gl.useProgram(program);
    for(let i=0;i<3;i++){
     gl.enableVertexAttribArray(attr[i]);
     gl.vertexAttribPointer(attr[i],i===2?4:3,gl.FLOAT,false,40,12*i);
