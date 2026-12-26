@@ -14,7 +14,7 @@ const sandbox={document,window:{addEventListener:noop},localStorage:{getItem:()=
 vm.createContext(sandbox);
 vm.runInContext(readFileSync(new URL('../exit-lights.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scenes.js',import.meta.url),'utf8'),sandbox);
-for(const name of ['ward-model','ward-light'])
+for(const name of ['ward-model','interiors','ward-light'])
  vm.runInContext(readFileSync(new URL('../'+name+'.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(source.replace('void initVisual();',''),sandbox);
 const result=vm.runInContext(`(()=>{
@@ -43,6 +43,16 @@ const result=vm.runInContext(`(()=>{
  assert(Object.keys(plans).length===7&&testRoute[0]==='A05'&&new Set(testRoute).size===6,'six unique scenes, A05 first');
  for(const id of [...testRoute,'B06']){
   start([id]);const p=plans[id];
+  assert(fixtures.length>0&&fixtures.length<=8&&objects.filter(o=>o.lamp!==undefined).length===2*fixtures.length,id+' invalid tube fixtures');
+  assert(objects.every(o=>o.verts.length%18===0&&o.verts.every(Number.isFinite)),id+' non-finite geometry');
+  assert(objects.length>110,id+' missing scenery');
+  if(id!=='B06'){
+   bakeInteriorAO(objects);
+   for(const o of objects.filter(o=>o.wallFace)){
+    const [,offset,row]=o.wallUV;
+    assert(row+3<24&&o.wallFace.b+offset<24,id+' shadow coordinates');
+   }
+  }
   const lenses=posters.filter(p=>p.part==='lens');
   assert(lenses.length===({A02:1,A04:2,B02:1,B06:2}[id]||0),id+' exit lamp count');
   for(const lens of lenses){
@@ -83,6 +93,15 @@ const result=vm.runInContext(`(()=>{
   const a=aim(side*.5,0,side*Math.PI/2);
   assert(a?.act==='往這條走廊走'&&a.txt.includes(s===side?'黑煙':'看得清楚'),'A04 mismatched clue');
   interact();assert([B,R,V].join()===(s===side?'8,32,18':'0,0,3'),'A04 incorrect score');
+ }
+ for(const id of ['A01','B03'])for(const side of [-1,1]){
+  const old=Math.random;Math.random=()=>side===1?.88:.12;start([id]);Math.random=old;
+  for(const [x,z] of plans[id].doors){
+   const seam=aim(x,z+1.73,0,Math.atan2(2.28-1.65,1.53));
+   assert(seam?.txt.includes('滲')===(Math.sign(x)===side),id+' smoke source and thought disagree');
+   const handle=aim(x+.52,z+1.73,0,Math.atan2(1.05-1.65,1.5));
+   assert(handle?.txt===(id==='A01'&&Math.sign(x)===side?'溫溫的。':'門把摸起來不燙。'),id+' handle clue');
+  }
  }
  assert(guideLevel(1)===1&&guideLevel(10)===0&&guideLevel(11)===0&&guideLevel(3)>guideLevel(7),'distance fade');
  assert(guideDirection(2,0,0)===1&&guideDirection(2,0,Math.PI)===-1,'pan reversal');

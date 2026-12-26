@@ -54,8 +54,8 @@ try{
  }
  assert.ok(litPixels>32,'The horizontal B06 preview should show the fluorescent lights before starting');
  await page.goto(base);
- if(!fallback)await page.waitForFunction(()=>document.querySelector('#asset-status')?.textContent.includes('9/9'),{},{timeout:90000});
- else await page.waitForFunction(()=>document.querySelector('#asset-status')?.textContent.includes('備援'));
+ await page.waitForFunction(()=>wardDisplay||wardFailed);
+ assert.equal(await page.evaluate(()=>!!wardDisplay&&!wardFailed&&visualState==='local'),true);
  const shot=async name=>{console.log(name);await page.screenshot({path:'test-output/'+renderMode+'-'+name+'.png'});};
  await shot('menu');
  if(!fallback)await checkTouchControls(page);
@@ -69,11 +69,9 @@ try{
  for(const id of ['A05','A01','A02','A04','B02','B03','B06']){
   await page.locator('[data-id="'+id+'"]').click();
   await page.waitForFunction(()=>state==='playing');
-  assert.equal(await page.locator('#pbr-view').count(),fallback?0:1,'renderer mismatch in '+id);
-  if(id==='B06'){
-   await page.waitForFunction(()=>wardDisplay||wardFailed);
-   assert.equal(await page.evaluate(()=>!!wardDisplay&&!wardFailed&&gl.getError()===gl.NO_ERROR),true,'B06 shader and textures');
-  }
+  assert.equal(await page.locator('#pbr-view').count(),0,'renderer mismatch in '+id);
+  await page.waitForFunction(()=>wardFailed||wardDisplay?.scene()===objects);
+  assert.equal(await page.evaluate(()=>!wardFailed&&gl.getError()===gl.NO_ERROR&&printCache.has(floorMap)),true,id+' scene textures and buffers');
   await shot(id+'-approach');
   // Capture each pose independently. SwiftShader can spend seconds per frame on CI.
   await page.evaluate(()=>{remaining=levels[current].time;pz=floorMap.z+1.8;yaw=pitch=0;select();});
@@ -81,7 +79,7 @@ try{
   await mapButton.waitFor({state:'visible',timeout:5000});
   assert.equal(await mapButton.textContent(),'查看逃生平面圖');
   await shot(id+'-wall-map');
-  if(fallback)assert.equal(await page.evaluate(()=>printCache.has(floorMap)&&gl.getError()===gl.NO_ERROR),true,'map texture not bound');
+  assert.equal(await page.evaluate(()=>printCache.has(floorMap)&&gl.getError()===gl.NO_ERROR),true,'map texture not bound');
   await mapButton.click();
   await page.locator('#map-close').waitFor({state:'visible'});
   await shot(id+'-map');
@@ -123,13 +121,23 @@ try{
    A05:[[-2.9,1.5,0,-.12],[2.7,1.45,0,0]],
    A02:[[5.55,.20,0,0],[4,-3.39,0,-.38],[4,-3.13,0,.67]],
    A04:[[0,0,-Math.PI/2,0],[0,0,Math.PI/2,0]],
-   A01:[[0,-.5,-Math.PI/2,.1]],B06:[[-6.15,0,-Math.PI/2,.65],[6.15,0,Math.PI/2,.65],[0,0,Math.PI/2,.06],[-.2,4.1,.465,.08],[.2,10.1,-.79,0],[0,13.35,0,-.13]],B02:[[0,-1.5,Math.PI/2,.1],[4.5,-5.55,0,.56]],B03:[[4,-5.5,Math.PI/2,.1]]
+   A01:[[0,-.5,-Math.PI/2,.1],[4.5,-2.66,0,.21],[-4.5,-2.66,0,.21]],B06:[[-6.15,0,-Math.PI/2,.65],[6.15,0,Math.PI/2,.65],[0,0,Math.PI/2,.06],[-.2,4.1,.465,.08],[.2,10.1,-.79,0],[0,13.35,0,-.13]],B02:[[0,-1.5,Math.PI/2,.1],[4.5,-5.55,0,.56],[.38,-2.275,-2.49,-.595]],B03:[[4,-5.5,Math.PI/2,.1],[9,-7.7,0,.3],[-2,-7.7,0,.3]]
   };
   for(const [i,view] of views[id].entries()){
    await page.evaluate(v=>{remaining=levels[current].time;[px,pz,yaw,pitch]=v;select();},view);
    await page.waitForTimeout(200);await shot(id+'-choice-'+i);
   }
-  assert.equal(await page.locator('#pbr-view').count(),fallback?0:1);
+  if(id==='B02'){
+   await page.evaluate(()=>{
+    passed=true;px=.38;pz=-2.275;
+    yaw=Math.atan2(-.75-px,1.30+pz);pitch=Math.atan2(.3-1.65,Math.hypot(-.75-px,-1.30-pz));select();
+    if(active?.act!=='移除障礙物')throw Error('B02 lost box');
+    interact();yaw=-Math.PI;pitch=-.16;px=.15;pz=-2.438;
+   });
+   await page.waitForFunction(()=>closed&&shut.visible&&!blocker.visible);
+   await shot('B02-closed');
+  }
+  assert.equal(await page.locator('#pbr-view').count(),0);
   await page.locator('#pause').click();
   assert.equal(await page.evaluate(()=>guideSource===null),true);
   await page.locator('#quit').click();
@@ -146,9 +154,16 @@ try{
  await page.locator('#pause').click();
  await page.locator('#quit').click();
  await page.locator('[data-id="A01"]').click();
- await page.waitForFunction(()=>state==='playing'&&visualState!=='loading');
- await page.waitForFunction(()=>visualState==='fallback'||document.getElementById('pbr-view')?.style.display==='block');
- assert.equal(await page.evaluate(()=>gl.getError()===gl.NO_ERROR),true,'B06 leaked GL state');
+ await page.waitForFunction(()=>state==='playing'&&wardDisplay?.scene()===objects);
+ assert.equal(await page.evaluate(()=>!wardFailed&&gl.getError()===gl.NO_ERROR),true,'B06 leaked GL state');
+ await shot('A01-portrait');
+ // Force the existing fallback path after the seven local scenes.
+ await page.evaluate(()=>{wardFailed=true;});
+ if(fallback)await page.waitForFunction(()=>visualState==='fallback');
+ else await page.waitForFunction(()=>visual?.status().loaded===9&&document.getElementById('pbr-view')?.style.display==='block',null,{timeout:90000});
+ assert.equal(await page.locator('#pbr-view').count(),fallback?0:1);
+ assert.equal(await page.evaluate(()=>gl.getError()===gl.NO_ERROR),true,'fallback left GL errors');
+ await shot('A01-fallback');
  if(errors.length)throw Error(errors.join('\n'));
  console.log(renderMode+' checked all seven stages and wall maps.');
 }finally{if(browser)await browser.close();server.kill();}
