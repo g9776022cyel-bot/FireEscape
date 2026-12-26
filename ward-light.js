@@ -347,7 +347,7 @@ function createWardDisplay(gl){
   gl.bufferData(gl.ARRAY_BUFFER,batch.vertices,gl.STATIC_DRAW);
   lastScene=objects;
  }
- function render(t,env){
+ function render(t,env,eyeX,eyeZ){
   // Bound fragment cost on high-DPI phones and foldables.
   const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
   const scale=Math.min(devicePixelRatio,1.5,Math.sqrt(1300000/(width*height)));
@@ -373,7 +373,7 @@ function createWardDisplay(gl){
    // eye uniform as reflections and smoke, including on a direct first load.
    const matrix=mult(perspective(1.12,w/h,.05,35),view(0,0,0,yaw+shake,pitch+shake));
    gl.uniformMatrix4fv(u.vp,false,matrix);
-   gl.uniform3f(u.eye,px,1.65,pz);gl.uniform2f(u.viewport,w,h);
+   gl.uniform3f(u.eye,eyeX,1.65,eyeZ);gl.uniform2f(u.viewport,w,h);
    gl.uniform1f(u.t,t);gl.uniform1f(u.haze,env.haze+.021*R/100);
    gl.uniform1f(u.layerBase,env.layerBase);gl.uniform1f(u.layerDensity,env.layerDensity);
    gl.uniform1f(u.signalGain,posters.find(p=>p.guide)?.gain??1);

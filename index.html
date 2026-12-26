@@ -391,7 +391,8 @@ function render(t){
   try{
    const firstFrame=!wardDisplay;
    wardDisplay??=createWardDisplay(gl);
-   wardDisplay.render(t,env);
+   // Pass the player coordinates explicitly across classic script boundaries.
+   wardDisplay.render(t,env,px,pz);
    if(firstFrame&&state==='playing')last=performance.now();
    if(visual)visual.activate(false);
    return;
