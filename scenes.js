@@ -2,9 +2,9 @@
 // Shared scene geometry for the Three.js and WebGL renderers (metres).
 const testRoute=['A05','A01','A02','A04','B02','B03'];
 const extraPlans={
- B06:{rects:[[-1.5,1.5,1.5,9],[-7.5,7.5,-1.5,1.5]],spawn:[0,7.65],
-  doors:[[-7.31,0],[7.31,0]],lamps:[[0,6.4],[0,3],[0,0],[-3,0],[3,0],[-6.2,0],[6.2,0]],
-  map:[0,-1.36],paths:[[[0,7.65],[0,0],[-7.31,0]],[[0,0],[7.31,0]]],severity:.35},
+ B06:{rects:[[-1.5,1.5,1.5,14.5],[-7.5,7.5,-1.5,1.5]],spawn:[0,13.35],
+  doors:[[-7.31,0],[7.31,0]],lamps:[[0,10.45],[0,7.0],[0,3.5],[0,0],[-3.2,0],[3.2,0],[-6.2,0],[6.2,0]],
+  map:[0,-1.36],paths:[[[0,13.35],[0,0],[-7.31,0]],[[0,0],[7.31,0]]],severity:.35},
  A05:{rects:[[-1.5,1.5,2,7],[-4.5,4.5,-1,2]],spawn:[0,5.6],
   doors:[[3,-.78]],lamps:[[0,4.6],[0,.6],[-3,.5],[3,.5]],map:[0,-.86],
   paths:[[[0,5.6],[0,.5],[3,.5],[3,-.65]]],labels:[[-3,-.7,'浴室']],severity:.045},
@@ -30,7 +30,7 @@ function plate(x,y,z,w,h,text,bg='#164c41',fg='#f8f9ec',rot=0){
  const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);
  const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);
  g.strokeStyle=fg;g.lineWidth=3;g.strokeRect(6,6,c.width-12,c.height-12);
- g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font='bold '+Math.floor(.63*c.height)+'px sans-serif';
+ g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font='bold '+Math.floor(.63*c.height)+'px "Noto Sans TC",sans-serif';
  g.fillText(text,256,c.height*.53,466);return poster(x,y,z,w,h,c,rot);
 }
 function board(plan,id){
@@ -150,6 +150,7 @@ function billow(i,t){
 
 // B06 uses the same equipment at both doors. Only the output state changes.
 function wardJunction(){
+ if(typeof furnishWard==="function")furnishWard();
  badSide=Math.random()<.5?-1:1;
  for(const s of [-1,1]){
   const good=s!==badSide;

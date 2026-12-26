@@ -32,6 +32,10 @@ try{
   await page.locator('[data-id="'+id+'"]').click();
   await page.waitForFunction(()=>state==='playing');
   assert.equal(await page.locator('#pbr-view').count(),fallback?0:1,'renderer mismatch in '+id);
+  if(id==='B06'){
+   await page.waitForFunction(()=>wardDisplay||wardFailed);
+   assert.equal(await page.evaluate(()=>!!wardDisplay&&!wardFailed&&gl.getError()===gl.NO_ERROR),true,'B06 shader and textures');
+  }
   await shot(id+'-approach');
   // Capture each pose independently. SwiftShader can spend seconds per frame on CI.
   await page.evaluate(()=>{remaining=levels[current].time;pz=floorMap.z+1.8;yaw=pitch=0;select();});
@@ -81,7 +85,7 @@ try{
    A05:[[-2.9,1.5,0,-.12],[2.7,1.45,0,0]],
    A02:[[5.55,.20,0,0],[4,-3.39,0,-.38],[4,-3.13,0,.67]],
    A04:[[0,0,-Math.PI/2,0],[0,0,Math.PI/2,0]],
-   A01:[[0,-.5,-Math.PI/2,.1]],B06:[[-6.15,0,-Math.PI/2,.65],[6.15,0,Math.PI/2,.65]],B02:[[0,-1.5,Math.PI/2,.1],[4.5,-5.55,0,.56]],B03:[[4,-5.5,Math.PI/2,.1]]
+   A01:[[0,-.5,-Math.PI/2,.1]],B06:[[-6.15,0,-Math.PI/2,.65],[6.15,0,Math.PI/2,.65],[0,0,Math.PI/2,.06],[-.2,4.1,.465,.08],[.2,10.1,-.79,0],[0,13.35,0,-.13]],B02:[[0,-1.5,Math.PI/2,.1],[4.5,-5.55,0,.56]],B03:[[4,-5.5,Math.PI/2,.1]]
   };
   for(const [i,view] of views[id].entries()){
    await page.evaluate(v=>{remaining=levels[current].time;[px,pz,yaw,pitch]=v;select();},view);
@@ -92,6 +96,24 @@ try{
   assert.equal(await page.evaluate(()=>guideSource===null),true);
   await page.locator('#quit').click();
  }
+ // The direct link previews the actual game with the clock and audio stopped.
+ await page.goto(base+'?scene=B06');
+ await page.waitForFunction(()=>wardDisplay||wardFailed);
+ assert.deepEqual(await page.evaluate(()=>[state,remaining,guideSource,wardFailed]),['preview',25,null,false]);
+ await shot('B06-preview');
+ await page.setViewportSize({width:390,height:780});
+ await page.waitForFunction(()=>canvas.width<canvas.height);
+ await shot('B06-phone');
+ assert.equal(await page.evaluate(()=>remaining===25&&gl.getError()===gl.NO_ERROR),true);
+ await page.locator('#ward-start').click();
+ await page.waitForFunction(()=>state==='playing'&&remaining<25);
+ await shot('B06-portrait');
+ await page.locator('#pause').click();
+ await page.locator('#quit').click();
+ await page.locator('[data-id="A01"]').click();
+ await page.waitForFunction(()=>state==='playing'&&visualState!=='loading');
+ await page.waitForFunction(()=>visualState==='fallback'||document.getElementById('pbr-view')?.style.display==='block');
+ assert.equal(await page.evaluate(()=>gl.getError()===gl.NO_ERROR),true,'B06 leaked GL state');
  if(errors.length)throw Error(errors.join('\n'));
  console.log(renderMode+' checked all seven stages and wall maps.');
 }finally{if(browser)await browser.close();server.kill();}

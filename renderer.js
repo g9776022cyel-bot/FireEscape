@@ -102,7 +102,7 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.10,.105,.10),min(.93,fireAlpha));
   }
   const p=puffs[i%puffs.length];const q=(t*.35+i*.6180339)%1,small=id==='B03';const sz=(small?.13:.26)+q*(small?.22:.54);sp.position.set(p.x+Math.sin(i*2.37+q*2)*.14,p.y+q*(small?.22:.46),p.z+.045+q*(small?.19:.45));sp.scale.set(sz*1.65,sz,1);sp.material.opacity=(small?.54:.83)*(1-q*.68)*Math.min(1,q*9+.25);}
  display.style.filter='blur('+(V*.025)+'px)';renderer.render(scene,camera);}
- function activate(){display.style.display='block';inputCanvas.style.opacity='0';}
+ function activate(on=true){display.style.display=on?'block':'none';inputCanvas.style.opacity=on?'0':'1';}
  function dispose(){renderer.dispose();display.remove();inputCanvas.style.opacity='1';}
  return {render,activate,dispose,status:()=>({loaded,failed})};
 }
