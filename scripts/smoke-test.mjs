@@ -47,7 +47,22 @@ try{
     for(let i=1;i<rgba.length;i+=4)if(rgba[i]>145)bright++;
     return {w,h,bright,err:gl.getError(),start:[...rgba.slice(0,4)]};
    };
-   return {camera:[px,pz,yaw,pitch],state,objects:objects.length,buffer:stats(),css:getComputedStyle(canvas).cssText};
+   const info={camera:[px,pz,yaw,pitch],state,objects:objects.length,buffer:stats()};
+   const original=gl.drawArrays.bind(gl);
+   gl.drawArrays=(...args)=>{
+    if(args[1]===0&&!info.params){
+     const program=gl.getParameter(gl.CURRENT_PROGRAM);
+     info.params=[args,[...gl.getUniform(program,gl.getUniformLocation(program,'vp'))],gl.getParameter(gl.DEPTH_FUNC),gl.getParameter(gl.DEPTH_CLEAR_VALUE),gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE)];
+    }
+    original(...args);
+   };
+   gl.depthFunc(gl.LEQUAL);info.lequal=stats();
+   gl.depthFunc(gl.ALWAYS);info.always=stats();gl.depthFunc(gl.LESS);
+   yaw=.15;info.turn=stats();yaw=0;
+   canvas.width=352;canvas.height=198;info.resize=stats();
+   objects=objects.slice();info.rebuilt=stats();
+   setup('B06');info.setup=stats();
+   return info;
   });
   console.log('B06 frame',JSON.stringify(info));
  }
