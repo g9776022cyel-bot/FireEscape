@@ -74,11 +74,12 @@ const wardVertex=`
 attribute vec3 pos,normal;
 attribute vec4 surface;
 uniform mat4 vp;
+uniform highp vec3 eye;
 varying vec3 p,n;
 varying vec4 paint;
 void main(){
  p=pos;n=normal;paint=surface;
- gl_Position=vp*vec4(pos,1.);
+ gl_Position=vp*vec4(pos-eye,1.);
 }`;
 const wardFragment=`
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -88,7 +89,7 @@ precision mediump float;
 #endif
 varying vec3 p,n;
 varying vec4 paint;
-uniform vec3 eye;
+uniform highp vec3 eye;
 uniform vec2 viewport;
 uniform float t,layerBase,layerDensity,haze,signalGain;
 uniform vec4 lamps[8];
@@ -368,7 +369,9 @@ function createWardDisplay(gl){
    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,mask);gl.uniform1i(u.mask,2);
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,printCache.get(floorMap));gl.uniform1i(u.graphic,0);
    const shake=cameraShake(t);
-   const matrix=mult(perspective(1.12,w/h,.05,35),view(px,1.65,pz,yaw+shake,pitch+shake));
+   // Project camera-relative coordinates. Translation comes from the same
+   // eye uniform as reflections and smoke, including on a direct first load.
+   const matrix=mult(perspective(1.12,w/h,.05,35),view(0,0,0,yaw+shake,pitch+shake));
    gl.uniformMatrix4fv(u.vp,false,matrix);
    gl.uniform3f(u.eye,px,1.65,pz);gl.uniform2f(u.viewport,w,h);
    gl.uniform1f(u.t,t);gl.uniform1f(u.haze,env.haze+.021*R/100);

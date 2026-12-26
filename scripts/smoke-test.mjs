@@ -37,34 +37,20 @@ try{
   return count;
  },preview.toString('base64'));
  if(litPixels<=32){
-  const info=await page.evaluate(()=>{
-   const stats=()=>{
-    render(performance.now()/1000);
-    const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
-    const rgba=new Uint8Array(w*h*4);
-    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
-    let bright=0;
-    for(let i=1;i<rgba.length;i+=4)if(rgba[i]>145)bright++;
-    return {w,h,bright,err:gl.getError(),start:[...rgba.slice(0,4)]};
-   };
-   const info={camera:[px,pz,yaw,pitch],state,objects:objects.length,buffer:stats()};
-   const original=gl.drawArrays.bind(gl);
+  // Include the uploaded uniforms in CI if the camera ever loses the scene.
+  console.log('B06 preview',await page.evaluate(()=>{
+   const draw=gl.drawArrays.bind(gl);
+   let uniforms;
    gl.drawArrays=(...args)=>{
-    if(args[1]===0&&!info.params){
+    if(!uniforms){
      const program=gl.getParameter(gl.CURRENT_PROGRAM);
-     info.params=[args,[...gl.getUniform(program,gl.getUniformLocation(program,'vp'))],gl.getParameter(gl.DEPTH_FUNC),gl.getParameter(gl.DEPTH_CLEAR_VALUE),gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE)];
+     uniforms=['vp','eye','viewport'].map(key=>[...gl.getUniform(program,gl.getUniformLocation(program,key))]);
     }
-    original(...args);
+    draw(...args);
    };
-   gl.depthFunc(gl.LEQUAL);info.lequal=stats();
-   gl.depthFunc(gl.ALWAYS);info.always=stats();gl.depthFunc(gl.LESS);
-   yaw=.15;info.turn=stats();yaw=0;
-   canvas.width=352;canvas.height=198;info.resize=stats();
-   objects=objects.slice();info.rebuilt=stats();
-   setup('B06');info.setup=stats();
-   return info;
-  });
-  console.log('B06 frame',JSON.stringify(info));
+   try{render(performance.now()/1000);}finally{gl.drawArrays=draw;}
+   return JSON.stringify({uniforms,camera:[px,pz,yaw,pitch],err:gl.getError()});
+  }));
  }
  assert.ok(litPixels>32,'The horizontal B06 preview should show the fluorescent lights before starting');
  await page.goto(base);
