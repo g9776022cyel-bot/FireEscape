@@ -13,4 +13,6 @@ This is an educational game prototype; no paid assets are required.
 
 The standard branch deployment requests the fixed-resolution 1K texture files from the provider's download CDN. No live API calls by players. The offline build tool uses the API with a FireEscape-specific User-Agent to resolve exact files and check upstream MD5 where provided, then bundles the nine maps locally. The game acknowledges Poly Haven. Smoke sprites and geometry are original procedural content, not third-party models. No claim of endorsement.
 
-Runtime fallback: if a texture cannot load, the renderer retains the base material; if Three.js cannot initialize, the original WebGL renderer remains available. The title screen reports which renderer and how many maps loaded.
+Runtime fallback: if a texture cannot load, the renderer retains the base material; if Three.js cannot initialize, the original WebGL renderer remains available. The selection menu reports how many maps loaded for the six-stage course.
+
+B06 (v0.0.8) uses an original local WebGL shader, generated noise, occlusion masks and batched geometry in both modes. Its lighting and materials do not download any additional models, photographs, fonts or textures. Its audio and exit pictograms are unchanged from v0.0.7.

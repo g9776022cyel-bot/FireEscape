@@ -14,6 +14,8 @@ const sandbox={document,window:{addEventListener:noop},localStorage:{getItem:()=
 vm.createContext(sandbox);
 vm.runInContext(readFileSync(new URL('../exit-lights.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scenes.js',import.meta.url),'utf8'),sandbox);
+for(const name of ['ward-model','ward-light'])
+ vm.runInContext(readFileSync(new URL('../'+name+'.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(source.replace('void initVisual();',''),sandbox);
 const result=vm.runInContext(`(()=>{
  const errors=[];const assert=(value,why)=>{if(!value)errors.push(why);};
@@ -87,6 +89,11 @@ const result=vm.runInContext(`(()=>{
  for(const good of [-1,1])for(const chosen of [-1,1]){
   const random=Math.random;Math.random=()=>good===1?.1:.9;start(['B06']);Math.random=random;
   assert(remaining===25&&Math.sign(guideSpeaker.x)===good,'B06 random orientation');
+  assert(fixtures.length===8&&objects.filter(o=>o.lamp!==undefined).length===16,'B06 tube count');
+  assert(posters.filter(p=>p.wardInk).length===9,'B06 room, cabinet and floor signs');
+  assert(targets.length===3&&plans.B06.spawn[1]>13,'B06 decorative doors must not become choices');
+  assert(objects.every(o=>o.verts.length%18===0&&o.verts.every(Number.isFinite)),'invalid ward vertices');
+  assert(guideLevel(Math.hypot(px-guideSpeaker.x,pz-guideSpeaker.z))===0,'B06 audio leaked into starting area');
   const faces=posters.filter(p=>p.part==='lens');
   assert(faces.filter(p=>p.guide).length===1,'one flashing lens');
   for(const p of faces){
@@ -96,7 +103,7 @@ const result=vm.runInContext(`(()=>{
   const signalling=faces.find(p=>p.guide);updateGuide(0);
   const on=signalling.gain;updateGuide(.675);
   assert(signalling.gain<on&&faces.find(p=>!p.guide).gain===undefined,'only active lens should pulse');
-  assert(clearPath([[0,7.65],[0,0],[chosen*5.9,0]]),'ward route');
+  assert(clearPath([plans.B06.spawn,[0,0],[chosen*5.9,0]]),'ward route');
   aim(good*5.9,0,-good*Math.PI/2);updateGuide(1);
   const caption=()=>$('voice-caption').textContent;
   assert(!caption(),'caption before first spoken word');

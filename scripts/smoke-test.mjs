@@ -14,10 +14,48 @@ try{
  const base='http://127.0.0.1:8765/';
  const fallback=process.argv.includes('--fallback');
  if(fallback)await page.route('**/renderer.js*',route=>route.fulfill({contentType:'application/javascript',body:'throw new Error("offline test");'}));
+ const renderMode=fallback?'webgl':'pbr';
+ // The direct link previews the actual game with the clock and audio stopped.
+ await page.goto(base+'?scene=B06');
+ await page.waitForFunction(()=>wardDisplay||wardFailed);
+ assert.deepEqual(await page.evaluate(()=>[state,remaining,guideSource,wardFailed]),['preview',25,null,false]);
+ // A shader object exists before the compositor presents its first frame.
+ // Check the actual horizontal screenshot above the menu for lit tubes.
+ await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+ const preview=await page.screenshot({path:'test-output/'+renderMode+'-B06-preview.png'});
+ const litPixels=await page.evaluate(async png=>{
+  const img=new Image();
+  img.src='data:image/png;base64,'+png;
+  await img.decode();
+  const c=document.createElement('canvas');
+  c.width=img.width;c.height=img.height;
+  const ctx=c.getContext('2d');
+  ctx.drawImage(img,0,0);
+  const pixels=ctx.getImageData(c.width*.4,0,c.width*.2,c.height*.47).data;
+  let count=0;
+  for(let i=0;i<pixels.length;i+=4)if(pixels[i+1]>145)count++;
+  return count;
+ },preview.toString('base64'));
+ if(litPixels<=32){
+  // Include the uploaded uniforms in CI if the camera ever loses the scene.
+  console.log('B06 preview',await page.evaluate(()=>{
+   const draw=gl.drawArrays.bind(gl);
+   let uniforms;
+   gl.drawArrays=(...args)=>{
+    if(!uniforms){
+     const program=gl.getParameter(gl.CURRENT_PROGRAM);
+     uniforms=['vp','eye','viewport'].map(key=>[...gl.getUniform(program,gl.getUniformLocation(program,key))]);
+    }
+    draw(...args);
+   };
+   try{render(performance.now()/1000);}finally{gl.drawArrays=draw;}
+   return JSON.stringify({uniforms,camera:[px,pz,yaw,pitch],err:gl.getError()});
+  }));
+ }
+ assert.ok(litPixels>32,'The horizontal B06 preview should show the fluorescent lights before starting');
  await page.goto(base);
  if(!fallback)await page.waitForFunction(()=>document.querySelector('#asset-status')?.textContent.includes('9/9'),{},{timeout:90000});
  else await page.waitForFunction(()=>document.querySelector('#asset-status')?.textContent.includes('備援'));
- const renderMode=fallback?'webgl':'pbr';
  const shot=async name=>{console.log(name);await page.screenshot({path:'test-output/'+renderMode+'-'+name+'.png'});};
  await shot('menu');
  if(!fallback)await checkTouchControls(page);
@@ -32,6 +70,10 @@ try{
   await page.locator('[data-id="'+id+'"]').click();
   await page.waitForFunction(()=>state==='playing');
   assert.equal(await page.locator('#pbr-view').count(),fallback?0:1,'renderer mismatch in '+id);
+  if(id==='B06'){
+   await page.waitForFunction(()=>wardDisplay||wardFailed);
+   assert.equal(await page.evaluate(()=>!!wardDisplay&&!wardFailed&&gl.getError()===gl.NO_ERROR),true,'B06 shader and textures');
+  }
   await shot(id+'-approach');
   // Capture each pose independently. SwiftShader can spend seconds per frame on CI.
   await page.evaluate(()=>{remaining=levels[current].time;pz=floorMap.z+1.8;yaw=pitch=0;select();});
@@ -81,7 +123,7 @@ try{
    A05:[[-2.9,1.5,0,-.12],[2.7,1.45,0,0]],
    A02:[[5.55,.20,0,0],[4,-3.39,0,-.38],[4,-3.13,0,.67]],
    A04:[[0,0,-Math.PI/2,0],[0,0,Math.PI/2,0]],
-   A01:[[0,-.5,-Math.PI/2,.1]],B06:[[-6.15,0,-Math.PI/2,.65],[6.15,0,Math.PI/2,.65]],B02:[[0,-1.5,Math.PI/2,.1],[4.5,-5.55,0,.56]],B03:[[4,-5.5,Math.PI/2,.1]]
+   A01:[[0,-.5,-Math.PI/2,.1]],B06:[[-6.15,0,-Math.PI/2,.65],[6.15,0,Math.PI/2,.65],[0,0,Math.PI/2,.06],[-.2,4.1,.465,.08],[.2,10.1,-.79,0],[0,13.35,0,-.13]],B02:[[0,-1.5,Math.PI/2,.1],[4.5,-5.55,0,.56]],B03:[[4,-5.5,Math.PI/2,.1]]
   };
   for(const [i,view] of views[id].entries()){
    await page.evaluate(v=>{remaining=levels[current].time;[px,pz,yaw,pitch]=v;select();},view);
@@ -92,6 +134,21 @@ try{
   assert.equal(await page.evaluate(()=>guideSource===null),true);
   await page.locator('#quit').click();
  }
+ await page.goto(base+'?scene=B06');
+ await page.waitForFunction(()=>wardDisplay||wardFailed);
+ await page.setViewportSize({width:390,height:780});
+ await page.waitForFunction(()=>canvas.width<canvas.height);
+ await shot('B06-phone');
+ assert.equal(await page.evaluate(()=>remaining===25&&gl.getError()===gl.NO_ERROR),true);
+ await page.locator('#ward-start').click();
+ await page.waitForFunction(()=>state==='playing'&&remaining<25);
+ await shot('B06-portrait');
+ await page.locator('#pause').click();
+ await page.locator('#quit').click();
+ await page.locator('[data-id="A01"]').click();
+ await page.waitForFunction(()=>state==='playing'&&visualState!=='loading');
+ await page.waitForFunction(()=>visualState==='fallback'||document.getElementById('pbr-view')?.style.display==='block');
+ assert.equal(await page.evaluate(()=>gl.getError()===gl.NO_ERROR),true,'B06 leaked GL state');
  if(errors.length)throw Error(errors.join('\n'));
  console.log(renderMode+' checked all seven stages and wall maps.');
 }finally{if(browser)await browser.close();server.kill();}
