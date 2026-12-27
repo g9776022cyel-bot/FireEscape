@@ -46,6 +46,32 @@ const result=vm.runInContext(`(()=>{
   assert(fixtures.length>0&&fixtures.length<=8&&objects.filter(o=>o.lamp!==undefined).length===2*fixtures.length,id+' invalid tube fixtures');
   assert(objects.every(o=>o.verts.length%18===0&&o.verts.every(Number.isFinite)),id+' non-finite geometry');
   assert(objects.length>110,id+' missing scenery');
+  // Collision tests alone cannot detect decorative meshes spanning a passage.
+  const faces=boundaries(p.rects);
+  const expectedRails={A04:4,B02:3,B03:12}[id];
+  if(expectedRails){
+   const rails=objects.filter(o=>o.y===.908&&o.h===.061);
+   assert(rails.length===expectedRails,id+' missing or duplicate handrails');
+   for(const o of rails){
+    const alongZ=o.d>o.w,axis=alongZ?'x':'z',v=alongZ?o.x:o.z,u=alongZ?o.z:o.x,half=Math.max(o.d,o.w)/2;
+    assert(faces.some(w=>w.axis===axis&&Math.abs(v-w.v-.203*w.side)<.001&&w.a<=u-half&&w.b>=u+half),
+     id+' handrail extends beyond its wall at '+o.x+','+o.z);
+   }
+  }
+  if(id==='B02'||id==='B06'){
+   const panels=objects.filter(o=>id==='B02'?o.w===1.175&&o.h===1.624:o.w===.832&&o.h===1.01);
+   assert(panels.length===(id==='B02'?1:4),id+' wrong panel count');
+   for(const o of panels){
+    assert(faces.some(w=>w.axis==='z'&&w.side===1&&Math.abs(o.z-o.d/2-w.v-.09)<.011&&w.a<=o.x-o.w/2&&w.b>=o.x+o.w/2),
+     id+' panel missing a supporting wall at '+o.x+','+o.z);
+   }
+  }
+  if(id==='B02'){
+   assert(posters.filter(o=>o.z===-2.753).length===1,'B02 orphaned panel label');
+   assert(!objects.some(o=>o.visible&&o.y+o.h/2>.32&&o.y-o.h/2<2.1&&
+    o.x+o.w/2>3.35&&o.x-o.w/2<5.65&&o.z+o.d/2>-3.4&&o.z-o.d/2<-.35),
+    'B02 visible object in the exit bend');
+  }
   if(id!=='B06'){
    bakeInteriorAO(objects);
    for(const o of objects.filter(o=>o.wallFace)){

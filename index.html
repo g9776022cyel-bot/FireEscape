@@ -32,7 +32,7 @@
 #ward-menu{background:#101b19a8;border-color:#cce1d559}
 #ward-start:hover{background:#fbfff7}
 @media(max-width:640px){.ward-intro section{align-items:flex-start;flex-direction:column}.ward-intro nav{width:100%}#ward-start{flex:1}.ward-intro h1{font-size:clamp(26px,8vw,38px)}#overlay.ward-intro{background:linear-gradient(to top,#040b0bf7,transparent 56%);padding-bottom:max(7vh,env(safe-area-inset-bottom))}}
-</style></head><body><canvas id="view"></canvas><div id="fade"></div><div id="hud"><div id="voice-caption"></div><div id="top"><button id="guide-audio" hidden>語音開啟</button><div class="timer"><div id="time">00:30</div><div id="stage"></div></div><button id="pause">Ⅱ</button></div><div id="cross"></div><div id="thought"></div><button id="act"></button><div id="move" class="stick"><div></div><span>移動</span></div></div><div id="map-detail"><canvas id="map-copy" width="1080" height="720"></canvas><button id="map-close">收起平面圖</button></div><div id="overlay"></div><div id="rotate">建議將手機轉為橫向</div><script src="./exit-lights.js?v=0.0.9"></script><script src="./scenes.js?v=0.0.9"></script><script src="./ward-model.js?v=0.0.9"></script><script src="./interiors.js?v=0.0.9"></script><script src="./ward-light.js?v=0.0.9"></script><script>'use strict';
+</style></head><body><canvas id="view"></canvas><div id="fade"></div><div id="hud"><div id="voice-caption"></div><div id="top"><button id="guide-audio" hidden>語音開啟</button><div class="timer"><div id="time">00:30</div><div id="stage"></div></div><button id="pause">Ⅱ</button></div><div id="cross"></div><div id="thought"></div><button id="act"></button><div id="move" class="stick"><div></div><span>移動</span></div></div><div id="map-detail"><canvas id="map-copy" width="1080" height="720"></canvas><button id="map-close">收起平面圖</button></div><div id="overlay"></div><div id="rotate">建議將手機轉為橫向</div><script src="./exit-lights.js?v=0.0.10"></script><script src="./scenes.js?v=0.0.10"></script><script src="./ward-model.js?v=0.0.10"></script><script src="./interiors.js?v=0.0.10"></script><script src="./ward-light.js?v=0.0.10"></script><script>'use strict';
 // Scene units are metres. The WebGL fallback also displays the evacuation plans.
 const $=id=>document.getElementById(id), canvas=$('view'), gl=canvas.getContext('webgl',{antialias:true,alpha:false});
 const overlay=$('overlay');
@@ -224,7 +224,7 @@ function menu(){
  stopGuide();
  hideMap();resetControls();state='menu';$('hud').style.display='none';overlay.style.display='flex';
  const names={A05:'住家門廳',A01:'兩扇門的溫度',A02:'電梯還亮著',A04:'煙從轉角湧出',B02:'身後的防火門',B03:'同樣冰冷的門把'};
- overlay.innerHTML=`<div class="panel lobby"><div class="eyebrow">NIWEI　/　測試版 0.0.9</div>
+ overlay.innerHTML=`<div class="panel lobby"><div class="eyebrow">NIWEI　/　測試版 0.0.10</div>
   <h1>第十道出口</h1>
   <div id="levels"><button id="all">開始六關挑戰　→</button>
   ${testRoute.map(id=>`<button data-id="${id}"><span>${id}</span>${names[id]}</button>`).join('')}
@@ -382,7 +382,7 @@ function renderLegacy(t,env){gl.useProgram(prog);let w=Math.max(1,Math.round(can
  for(let o of [...puffs].sort((a,b)=>Math.hypot(b.x-px,b.z-pz)-Math.hypot(a.x-px,a.z-pz))){let q=(t*.24+o.seed)%1,sz=o.size*(2.2+q*4.4);draw(smokeQuad(o.x+Math.sin(q*4+o.seed)*.12,o.y+q*.32,o.z+q*.30,sz*1.5,sz),[.23,.23,.21],4)}gl.depthMask(true);gl.disable(gl.BLEND);}
 let visual=null,visualState='local';
 function updateAssetStatus(){const el=$('asset-status');if(!el)return;if(visualState==='local'){el.textContent='即時光影 · 7 個場景';return;}if(visual){const a=visual.status();el.textContent='Three.js PBR · Poly Haven '+a.loaded+'/9 貼圖'+(a.failed?'（'+a.failed+' 張未載入，使用備援）':'');}else el.textContent=visualState==='fallback'?'外部引擎未載入：目前使用 WebGL 備援':'正在初始化 Three.js PBR…';}
-async function initVisual(){try{const m=await import('./renderer.js?v=0.0.9');visual=await m.createVisual(canvas);visual.activate();visualState='ready';updateAssetStatus();}catch(e){visualState='fallback';console.warn('PBR renderer unavailable',e);updateAssetStatus();}}
+async function initVisual(){try{const m=await import('./renderer.js?v=0.0.10');visual=await m.createVisual(canvas);visual.activate();visualState='ready';updateAssetStatus();}catch(e){visualState='fallback';console.warn('PBR renderer unavailable',e);updateAssetStatus();}}
 let wardDisplay=null,wardFailed=false;
 function render(t){
  if(guideSpeaker)updateGuide(t);
