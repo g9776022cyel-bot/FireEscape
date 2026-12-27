@@ -60,14 +60,21 @@ function services(axis,start,end,v,side=1){
 }
 // Low wall protection follows the perimeter, with breaks at doorways and equipment.
 function rail(axis,start,end,v,inward,c){
- const xWall=axis==='x',l=end-start,p=wardPaint;
+ // The rail runs along axis, while wallFace.axis is the fixed coordinate.
+ const alongZ=axis==='z',normal=alongZ?'x':'z',p=wardPaint;
  function piece(u,offset,y,width,h,dep,color){
-  box(xWall?v+offset*inward:u,y,xWall?u:v+offset*inward,xWall?dep:width,h,xWall?width:dep,color,2);
+  box(alongZ?v+offset*inward:u,y,alongZ?u:v+offset*inward,alongZ?dep:width,h,alongZ?width:dep,color,2);
  }
- piece((start+end)/2,.138,.854,l,.142,.046,p.shadow);
- piece((start+end)/2,.203,.908,l,.061,.055,c);
- for(let i=0;i<=Math.ceil(l/1.45);i++)
-  piece(start+.09+(l-.18)*i/Math.ceil(l/1.45),.175,.856,.041,.14,.062,p.trim);
+ // Clip the backing, handrail and brackets together at each corridor opening.
+ for(const {wallFace:w} of walls){
+  if(!w||w.axis!==normal||w.v!==v||w.side!==inward)continue;
+  const a=Math.max(start,w.a+.12),b=Math.min(end,w.b-.12),l=b-a;
+  if(l<.2)continue;
+  piece((a+b)/2,.12,.854,l,.142,.074,p.shadow);
+  piece((a+b)/2,.203,.908,l,.061,.055,c);
+  const spans=Math.ceil(l/1.45);
+  for(let i=0;i<=spans;i++)piece(a+.09+(l-.18)*i/spans,.175,.856,.041,.14,.062,p.trim);
+ }
 }
 // Shallow pilasters stand proud of the wall but inside the player's collision radius.
 function post(x,z,axis,c,band){
@@ -242,13 +249,13 @@ function plantRoom(){
   for(const z of [.55,4.25,6.955])post(s*1.341,z,'z',p.trim,[.434,.258,.157]);
   rail('z',4.415,6.827,1.5*s,-s,p.steel);
  }
- for(const x of [1.856,3.585,5.126]){
-  box(x,1.407,-2.86,1.175,1.624,.119,p.shadow,2);
-  box(x,1.407,-2.787,1.126,1.579,.048,[.425,.433,.416],2);
-  for(let i=0;i<8;i++)box(x,.735+.033*i,-2.755,.92,.016,.027,p.trim,2);
-  box(x+.434,1.371,-2.746,.052,.23,.04,p.rubber,2);
-  sign(x,1.8,-2.753,.52,.133,'配 電 盤','#36413f','#e9e3cb');
- }
+ // The wall beside the map ends at x=3. Keep the exit passage clear.
+ const x=1.856;
+ box(x,1.407,-2.86,1.175,1.624,.119,p.shadow,2);
+ box(x,1.407,-2.787,1.126,1.579,.048,[.425,.433,.416],2);
+ for(let i=0;i<8;i++)box(x,.735+.033*i,-2.755,.92,.016,.027,p.trim,2);
+ box(x+.434,1.371,-2.746,.052,.23,.04,p.rubber,2);
+ sign(x,1.8,-2.753,.52,.133,'配 電 盤','#36413f','#e9e3cb');
  rail('z',-6.82,-3.259,3,1,p.brass);
 }
 function clinicTrim(){
