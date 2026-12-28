@@ -140,7 +140,12 @@ function flight(x,z,up,width=2.45,steps=9){
   const y=(i+1)*rise,d=z-(i+.5)*step;
   box(x,y-.102,d,width,.204,step,[.49,.5,.467],2);
   box(x,y+.005,d+.111,width,.012,.062,i===0||i===steps-1?amber:nickel,2);
-  if(!up)box(x,y+.009,d+.099,width*.91,.012,.031,[.372,.456,.382],3);
+  // The near nosing is occluded by the preceding tread when looking down.
+  // Recessed slip strips on the far half keep every step legible from the landing.
+  if(!up){
+   box(x,y+.004,d-.103,width*.945,.009,.045,[.267,.303,.282],3);
+   box(x,y+.004,d-.065,width*.945,.009,.021,dark,2);
+  }
   box(x,y+.005,d+.062,width,.012,.019,dark,2);
  }
  for(const side of [-1,1]){

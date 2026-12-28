@@ -241,3 +241,73 @@ const result=vm.runInContext(`(()=>{
  return errors;
 })()`,sandbox);
 assert.deepEqual([...result],[]);console.log('Scene geometry, all routes, target occlusion, maps, B02 closure and progressive atmosphere passed.');
+
+// Extreme deterministic draws cover both endings and every intermediate scene.
+// Keep actual selection, interaction, transitions and injury rules in the loop.
+sandbox.Math=Object.create(Math);
+sandbox.setTimeout=cb=>cb();
+const ev=script=>vm.runInContext(script,sandbox);
+ev('seen.clear();menu()');
+ev(`
+function check(v,k){if(!v)throw Error(current+' '+k+' at '+px+','+pz)}
+function choose(t,x=t?.x,z=t?.z+1.79){
+ check(t,'missing target');
+ px=x;pz=z;check(t.enabled(),'disabled');check(!blocked(px,pz),'colliding with geometry');
+ yaw=Math.atan2(t.x-px,pz-t.z);pitch=Math.atan2(t.y-1.65,Math.hypot(t.x-px,t.z-pz));
+ select();check(active===t,t.act+' failed');interact();
+}
+function takeRoute(){
+ const by=s=>targets.find(t=>t.act===s);
+ const decision={A05:'立即離開',A02:'進入安全梯',A03:'下樓',B01:'離開樓梯間',B04:'走向暢通出口',B05:'走向遠門',B07:'進入安全梯',C01:'走替代通道',C03:'往同層替代路線',C04:'走連通走廊'};
+ const id=current,goal=decision[id];
+ if(goal){choose(by(goal));return;}
+ const good=targets.find(t=>t.act&&t.act!=='查看逃生平面圖'&&badSide*t.x<0&&t.y>1.29&&t.y<1.85);
+ switch(id){
+  case 'A01':case 'B03':case 'C02':choose(good);break;
+  case 'A04':choose(good,-badSide*.68,0);break;
+  case 'B06':choose(good,-badSide*5.85,0);break;
+  case 'B02':
+   passed=true;choose(by('移除障礙物'),.38,-2.275);
+   check(closed,'door still open');
+   choose(targets.find(t=>t.x>4));break;
+  case 'D01':
+   for(let k=0;k<5;k++){
+    const t=targets.find(t=>t.act.startsWith(rigActions[k][3]+'　'));
+    choose(t,2.3,.34);check(evacStep===k+1,'step skipped');
+   }
+   break;
+  case 'D02':frame(31150);break;
+  default:throw Error('unexpected '+id);
+ }
+}
+`);
+for (const roll of [0,.999]){
+ sandbox.Math.random=()=>roll;
+ ev("$('all').onclick();if(state==='ready')$('begin').onclick();");
+ const path=Array.from(ev('run'));
+ console.log(path.join(' '));
+ assert.equal(new Set(path).size,10);
+ for(let i=0;i<10;i++){
+  const id=path[i];
+  assert.equal(ev('current'),id);assert.equal(ev('state'),'playing');
+  assert.equal(ev("remaining"),[30,30,30,25,25,25,25,20,20,id==='D01'?45:30][i]);
+  ev("takeRoute()");
+  assert(ev("report.at(-1).ok && !wardFailed && !B && !R"),id);
+  assert.equal(ev("report.length"),i+1);
+ }
+ assert.equal(ev("state"),"cinema");
+ ev("frame(2210);frame(3900);");
+ assert.equal(ev("state"),"result");
+ assert.equal(ev("report.length"),10);
+ assert.equal(ev("V"),path[9]==='D01'?30:27);
+ console.log(ev("overlay.innerHTML.match(/<h2>(.+?)<\\/h2>/)[1]"));
+ ev("$('again').onclick()");
+}
+assert.equal(ev("seen.size"),18);
+console.log('Both ten-stage routes passed and unlocked exactly 18 scenes.');
+sandbox.Math.random=()=>.999;
+ev("start([...challenge().slice(0,9),'D01']);for(let i=0;i<9;i++)if(current==='B05')choose(targets.find(t=>t.act==='走向近門'));else takeRoute();");
+assert.equal(ev('B'),35);ev("choose(targets.find(t=>t.act==='直接攀爬'));choose(targets.find(t=>t.act==='直接攀爬'));");
+assert(ev("state==='result'&&report.length===10&&B===100&&overlay.innerHTML.includes('逃生失敗')"));
+console.log('Carried a 35-point injury into D01 and checked fatal climb.');
+
