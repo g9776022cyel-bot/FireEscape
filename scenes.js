@@ -1,6 +1,5 @@
 'use strict';
 // Shared scene geometry for the Three.js and WebGL renderers (metres).
-const testRoute=['A05','A01','A02','A04','B02','B03'];
 const extraPlans={
  B06:{rects:[[-1.5,1.5,1.5,14.5],[-7.5,7.5,-1.5,1.5]],spawn:[0,13.35],
   doors:[[-7.31,0],[7.31,0]],lamps:[[0,10.45],[0,7.0],[0,3.5],[0,0],[-3.2,0],[3.2,0],[-6.2,0],[6.2,0]],

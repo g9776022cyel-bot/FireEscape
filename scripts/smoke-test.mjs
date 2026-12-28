@@ -64,7 +64,7 @@ try{
  assert.equal(await page.evaluate(()=>state),'ready');
  await page.locator('#begin').click();
  assert.equal(await page.evaluate(()=>current),'A05');
- assert.equal(await page.evaluate(()=>run.length),6);
+ assert.deepEqual(await page.evaluate(()=>[run.length,new Set(run).size,run.map(id=>id[0]).join('')]),[10,10,'AAABBBBCCD']);
  await page.locator('#pause').click();await page.locator('#quit').click();
  for(const id of ['A05','A01','A02','A04','B02','B03','B06']){
   await page.locator('[data-id="'+id+'"]').click();
@@ -142,6 +142,24 @@ try{
   assert.equal(await page.evaluate(()=>guideSource===null),true);
   await page.locator('#quit').click();
  }
+ // Inspect the newer scenes in preview mode, so slow software rendering cannot expire a timer.
+ const chapters={
+  A03:[-2.5,-.23,-.47],B01:[-3,.53,-.22],B04:[4,.25,-.2],B05:[-3,.98,-.14],B07:[-4.5,.515,-.14],
+  C01:[-3,.41,-.11],C02:[4,.783,-.18],C03:[3.5,1,-.195],C04:[-3,.962,-.138],
+  D01:[2.5,.58,-.08],D02:[-2.5,.91,0]
+ };
+ assert.equal(await page.locator('#levels [data-id]').count(),18);
+ for(const [id,pose] of Object.entries(chapters)){
+  const check=await page.evaluate(async ([id,[x,z,tilt]])=>{
+   state='preview';idx=0;setup(id,true);
+   px=['B04','C02'].includes(id)?x*badSide:x;pz=z;pitch=tilt;
+   overlay.style.display='none';render(2.5);
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   return [wardDisplay.scene()===objects,wardFailed,printCache.has(floorMap),gl.getError(),blocked(px,pz)];
+  },[id,pose]);
+  assert.deepEqual(check,[true,false,true,0,false],id+' scene construction');
+  await shot(id+'-decision');
+ }
  await page.goto(base+'?scene=B06');
  await page.waitForFunction(()=>wardDisplay||wardFailed);
  await page.setViewportSize({width:390,height:780});
@@ -157,7 +175,7 @@ try{
  await page.waitForFunction(()=>state==='playing'&&wardDisplay?.scene()===objects);
  assert.equal(await page.evaluate(()=>!wardFailed&&gl.getError()===gl.NO_ERROR),true,'B06 leaked GL state');
  await shot('A01-portrait');
- // Force the existing fallback path after the seven local scenes.
+ // Force the existing fallback path after the local scenes.
  await page.evaluate(()=>{wardFailed=true;});
  if(fallback)await page.waitForFunction(()=>visualState==='fallback');
  else await page.waitForFunction(()=>visual?.status().loaded===9&&document.getElementById('pbr-view')?.style.display==='block',null,{timeout:90000});
@@ -165,5 +183,5 @@ try{
  assert.equal(await page.evaluate(()=>gl.getError()===gl.NO_ERROR),true,'fallback left GL errors');
  await shot('A01-fallback');
  if(errors.length)throw Error(errors.join('\n'));
- console.log(renderMode+' checked all seven stages and wall maps.');
+ console.log(renderMode+' checked all 18 stages and wall maps.');
 }finally{if(browser)await browser.close();server.kill();}
