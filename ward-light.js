@@ -351,7 +351,7 @@ void main(){
  if(p.z<-.95)rgb+=cold*.089/(1.+sq(p.x)*1.75+sq(p.y-2.36)*4.);
  }else{
   vec2 pilot=stage==4.?vec2(-1.264,2.946):stage==5.?vec2(1.264,3.165):vec2(3.047,-6.759);
-  if(stage>=4.)rgb+=vec3(.45,.021,.005)/(1.+94.*sq(distance(p,vec3(pilot.x,1.869,pilot.y))));
+  if(stage>=4.&&stage<=6.)rgb+=vec3(.45,.021,.005)/(1.+94.*sq(distance(p,vec3(pilot.x,1.869,pilot.y))));
   if(stage==4.)rgb+=vec3(.44,.025,.013)/(1.+19.*sq(distance(vec3(abs(p.x),p.y,p.z),vec3(1.182,2.283,4.17))));
   vec3 plan=p-vec3(0.,2.388,profile.y);
   if(abs(plan.z)<.64)rgb+=cold*.098/(1.+sq(plan.x)*1.75+sq(plan.y)*4.+sq(plan.z)*11.);
@@ -370,7 +370,7 @@ void main(){
  }
  float extinction=0.,swirl=0.;
  float base=layerBase-.21-.88*max(0.,layerDensity-.65);
- if(stage==6.)base=max(base,1.85);
+ if(stage>=6.)base=max(base,1.85);
  if(p.y>base-.52){
   for(int k=0;k<4;k++){
    vec3 at=mix(eye,p,(float(k)+.5)*.25);
@@ -451,6 +451,61 @@ void main(){
    rgb=mix(rgb,smoke,ink);
   }
  }
+ if(stage>=7.&&stage<=11.&&p.y<.01&&p.z< -1.49)rgb+=vec3(.164,.196,.179)*paint.rgb;
+ // Sample only the part of the ray passing through the local plume. The
+ // first opaque surface clips both smoke and flame, even around a blind bend.
+ if(stage>=8.&&stage<=11.){
+  bool fire=stage==9.||stage==10.;
+  float bottom=stage==9.?.58:stage==10.?.95:-.5;
+  vec2 center=profile.zw;
+  vec3 v=ray/max(d,.001);
+  float span=fire?1.19:1.48;
+  float nearT=clamp(dot(center-eye.xz,v.xz)/max(.001,dot(v.xz,v.xz)),0.,d);
+  if(distance(eye.xz+v.xz*nearT,center)<span){
+   float lo=max(0.,nearT-span),hi=min(d,nearT+span);
+   float delta=(hi-lo)/8.;
+   for(int i=0;i<8;i++){
+    vec3 q=eye+v*(hi-(float(i)+.5)*delta);
+    vec2 r=q.xz-center;
+    float h=q.y-bottom;
+    vec2 uvw=vec2(r.x+r.y*.72,h);
+    float flow=texture2D(grit,uvw*.353+vec2(.05,-.24)*t+r.y*.27).r;
+    float curls=texture2D(grit,uvw*.871-vec2(.11,.52)*t-r.y*.43).g;
+    float spin=.68*flow+.32*curls;
+    float radius=length(r*vec2(.85,1.04));
+    float taper=1.-smoothstep(.21,span,radius+.64*(.5-spin));
+    float density=taper*smoothstep(-.22,.49,h)*(.56+spin);
+    vec3 soot=vec3(.018,.022,.023)+vec3(.451,.435,.388)*spin*spin;
+    if(fire){
+     float tongue=length(r*vec2(.94,1.21)+vec2(flow-.45,curls-.56)*.57);
+     float heat=1.-smoothstep(.42,.85,tongue+.367*h+.98*(.52-spin)+.13*sin(19.*r.x+4.*flow+1.09*t));
+     heat*=smoothstep(-.18,.115,h);
+     soot+=vec3(2.04,.49,.041)*heat+vec3(.48,.754,.213)*heat*heat*heat;
+     density*=.75+1.85*heat;
+    }
+    rgb=mix(rgb,soot,1.-exp(-delta*2.51*density));
+   }
+   if(stage==11.&&kind==43.)rgb=mix(rgb,texture2D(graphic,n.xy).rgb,.66);
+  }
+  if(fire){
+   float flick=.96+.081*sin(t*5.32)+.057*cos(t*8.48);
+   float red=1./(1.+1.65*sq(distance(p,vec3(center.x,bottom+.56,center.y))));
+   if(kind==1.)red+=.53/(1.+sq(mirror.x-center.x)*5.+sq(p.z-center.y)*.81);
+   rgb+=vec3(.912,.287,.036)*red*flick;
+  }
+ }
+ if(stage==13.){
+  float heat=texture2D(grit,p.xy*1.688+vec2(.034,-.745)*t).r;
+  if(kind==15.)rgb=vec3(.34,.361,.335)*sq(heat);
+  if(kind==16.)rgb=vec3(1.,.16+.62*heat,.11*heat);
+  if(p.x*profile.z<0.)rgb+=vec3(.54,.124,.012)*(.49+heat)/(1.+9.*sq(distance(p,vec3(-profile.z*2.5,1.67,-1.54))));
+ }
+ if(stage==14.){
+  vec2 offset=(gl_FragCoord.xy-viewport*.5)/viewport.y;
+  rgb+=vec3(.56,.774,.907)*(.76+.13*sin(t*2.))/(1.+77.*dot(offset,offset));
+ }
+ if(stage==15.&&kind!=3.)rgb+=paint.rgb*.315;
+ if(stage==12.&&p.z< -5.&&kind!=3.)rgb+=vec3(.026,.049,.067);
  vec2 st=gl_FragCoord.xy/viewport-.5;
  rgb*=1.-.52*dot(st,st);
  gl_FragColor=vec4(max(vec3(0.),rgb),1.);
@@ -540,13 +595,14 @@ function createWardDisplay(gl){
    // eye uniform as reflections and smoke, including on a direct first load.
    const matrix=mult(perspective(1.12,w/h,.05,35),view(0,0,0,yaw+shake,pitch+shake));
    gl.uniformMatrix4fv(u.vp,false,matrix);
-   gl.uniform3f(u.eye,eyeX,1.65,eyeZ);gl.uniform2f(u.viewport,w,h);
+   gl.uniform3f(u.eye,eyeX,eyeHeight(),eyeZ);gl.uniform2f(u.viewport,w,h);
    gl.uniform1f(u.t,t);gl.uniform1f(u.haze,env.haze+.021*R/100);
    gl.uniform1f(u.layerBase,env.layerBase);gl.uniform1f(u.layerDensity,env.layerDensity);
    gl.uniform1f(u.signalGain,posters.find(p=>p.guide)?.gain??1);
-   const stage=testRoute.indexOf(id)+1;
+   const look={A05:1,A01:2,A02:3,A04:4,B02:5,B03:6,B06:0,D01:12,D02:13};
+   const stage=cinema?(cinema.rescued?14:15):localHazard?({smoke:8,fire:9,car:10,veil:11})[localHazard.style]:(look[id]??7);
    const source=(id==='A01'||id==='B03')?plans[id].doors[side===-1?0:1]:[side,0];
-   gl.uniform4f(u.profile,stage,plans[id].map[1],source[0],source[1]+.189);
+   gl.uniform4f(u.profile,stage,plans[id].map[1],localHazard?.x??source[0],localHazard?.z??(source[1]+.189));
    lightData.fill(0);
    for(let i=0;i<fixtures.length;i++){
     const f=fixtures[i],j=i*4;

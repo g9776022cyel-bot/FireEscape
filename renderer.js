@@ -86,14 +86,14 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.10,.105,.10),min(.93,fireAlpha));
  if(puffs.length||id==='A04'){for(let i=0;i<n;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:smokeTex,color:0x242626,transparent:true,opacity:.62,depthWrite:false,rotation:i*.73}));sp.renderOrder=5;scene.add(sp);smokeSprites.push(sp);}}
  source=objects;}
  let w=0,h=0;
- function render({objects,puffs,fixtures,posters,billow,doors,env,px,pz,yaw,pitch,shake,R,V,id,t}){if(source!==objects)rebuild(objects,puffs,fixtures,posters,doors,id);
+ function render({objects,puffs,fixtures,posters,billow,cameraY,doors,env,px,pz,yaw,pitch,shake,R,V,id,t}){if(source!==objects)rebuild(objects,puffs,fixtures,posters,doors,id);
  if(guideLight)guideLight.material.color.setScalar(Math.pow(guideLight.panel.gain,2.2));
  smokeUniforms.base.value=env.layerBase;smokeUniforms.density.value=env.layerDensity;smokeUniforms.clock.value=t;
  hemi.intensity=.78-env.severity*.53;
  pointLights.forEach((l,i)=>l.intensity=.12+23*env.powers[i]);
  for(const [o,m] of meshPairs){m.visible=o.visible;if(o.kind===7)m.material.color.setScalar(.026+env.powers[o.lamp]*1.48);}
  const width=Math.max(1,inputCanvas.clientWidth),height=Math.max(1,inputCanvas.clientHeight);if(w!==width||h!==height){w=width;h=height;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
- camera.position.set(px,1.65,pz);camera.rotation.set(pitch+shake,-yaw-shake,0,'YXZ');scene.fog.color.setHex(0x333631);scene.fog.density=env.haze+.021*R/100;
+ camera.position.set(px,cameraY,pz);camera.rotation.set(pitch+shake,-yaw-shake,0,'YXZ');scene.fog.color.setHex(0x333631);scene.fog.density=env.haze+.021*R/100;
  for(let i=0;i<smokeSprites.length;i++){const sp=smokeSprites[i];
   if(id==='A04'){
    const b=billow(i,t);sp.position.set(b.x,b.y,b.z);sp.scale.set(b.size*1.2,b.size,1);const gray=.013+.033*(.5+.5*Math.sin(i*1.5+t*.6));

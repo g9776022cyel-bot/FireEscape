@@ -10,11 +10,11 @@ const ctx=new Proxy({createLinearGradient:()=>grad,createRadialGradient:()=>grad
 const els=new Map();
 function el(){return {style:{setProperty:noop},firstElementChild:{style:{}},classList:{add:noop,remove:noop},getContext:t=>t==='webgl'?gl:ctx,querySelectorAll:()=>[],addEventListener:noop,hasPointerCapture:()=>false};}
 const document={getElementById(id){if(!els.has(id))els.set(id,el());return els.get(id);},createElement:()=>el(),addEventListener:noop};
-const sandbox={document,window:{addEventListener:noop},localStorage:{getItem:()=>null,setItem:noop},performance:{now:()=>1000},setTimeout:noop,requestAnimationFrame:noop,console};
+const sandbox={devicePixelRatio:1,document,window:{addEventListener:noop},localStorage:{getItem:()=>null,setItem:noop},performance:{now:()=>1000},setTimeout:noop,requestAnimationFrame:noop,console};
 vm.createContext(sandbox);
 vm.runInContext(readFileSync(new URL('../exit-lights.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scenes.js',import.meta.url),'utf8'),sandbox);
-for(const name of ['ward-model','interiors','ward-light'])
+for(const name of ['ward-model','interiors','chapters','ward-light'])
  vm.runInContext(readFileSync(new URL('../'+name+'.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(source.replace('void initVisual();',''),sandbox);
 const result=vm.runInContext(`(()=>{
@@ -40,8 +40,15 @@ const result=vm.runInContext(`(()=>{
  setup('A01');px=0;pz=2.1;assert(blocked(1.55,2.1),'stem wall should block shortcut');assert(!targetVisible({x:2.5,y:1.65,z:2.1}),'wall should occlude target');
  setup('B02');const b=targets.find(t=>t.act==='移除障礙物');assert(!b.enabled(),'blocker cannot be removed before passage');px=0;pz=-1.95;passed=true;yaw=Math.atan2(b.x-px,-(b.z-pz));pitch=Math.atan2(b.y-1.65,Math.hypot(b.x-px,b.z-pz));assert(b.enabled()&&targetVisible(b),'blocker should be visible after passage');select();assert(active===b,'blocker should be aimable after manually looking back');interact();assert(closed&&shut.visible&&!blocker.visible,'fire door should close after removal');assert(blocked(0,0),'closed door should block return');assert(!blocked(0,-1.95),'closing door should not trap player');assert(clearPath([[0,-1.95],[4.5,-1.95],[4.5,-5.7]]),'exit reachable after closure');
  const aim=(x,z,yawInput,pitchInput=0)=>{px=x;pz=z;yaw=yawInput;pitch=pitchInput;select();return active;};
- assert(Object.keys(plans).length===7&&testRoute[0]==='A05'&&new Set(testRoute).size===6,'six unique scenes, A05 first');
- for(const id of [...testRoute,'B06']){
+ assert(Object.keys(plans).length===18&&allScenes.length===18&&new Set(allScenes).size===18,'scene pool');
+ let seed=307,rescues=0;
+ for(let i=0;i<1000;i++){
+  const ids=challenge(()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296));
+  assert(ids[0]==='A05'&&ids.length===10&&new Set(ids).size===10&&ids.map(s=>s[0]).join('')==='AAABBBBCCD','incorrect draw');
+  if(ids[9]==='D02')rescues++;
+ }
+ assert(rescues>440&&rescues<560,'biased ending draw');
+ for(const id of allScenes){
   start([id]);const p=plans[id];
   assert(fixtures.length>0&&fixtures.length<=8&&objects.filter(o=>o.lamp!==undefined).length===2*fixtures.length,id+' invalid tube fixtures');
   assert(objects.every(o=>o.verts.length%18===0&&o.verts.every(Number.isFinite)),id+' non-finite geometry');
@@ -80,7 +87,7 @@ const result=vm.runInContext(`(()=>{
    }
   }
   const lenses=posters.filter(p=>p.part==='lens');
-  assert(lenses.length===({A02:1,A04:2,B02:1,B06:2}[id]||0),id+' exit lamp count');
+  assert(lenses.length===({A02:1,A04:2,B01:1,B02:1,B04:2,B05:2,B06:2,B07:1,C01:2,C02:2,C03:1,C04:1}[id]||0),id+' exit lamp count');
   for(const lens of lenses){
    assert(lens.w===lens.h&&lens.image.width===lens.image.height,id+' non-square pictogram');
    assert((id==='B06')===!!lens.speaker,id+' wrong fixture style');
@@ -178,6 +185,129 @@ const result=vm.runInContext(`(()=>{
   assert(state==='result'&&!$('voice-caption').textContent&&[B,R,V].join()===(chosen===good?'0,0,3':'0,30,18'),'ward result');
  }
  start(['A05']);aim(3,.98,0);remaining=0;interact();assert(report.length===0,'interaction after deadline');
+ // Each decision can actually be reached at floor level and selected with a damaged reticle.
+ const focus=t=>{
+  yaw=Math.atan2(t.x-px,pz-t.z);pitch=Math.atan2(t.y-1.65,Math.hypot(t.x-px,t.z-pz));
+  select();assert(active===t,current+' unreachable '+t.act+' at '+t.x+' / '+t.z);
+ };
+ const decisions={
+  A03:[['下樓','上樓'],[8,20,15]],B01:[['離開樓梯間','繼續下樓'],[12,38,20]],
+  B04:[['走向暢通出口','嘗試從堵塞處穿過'],[16,20,16]],B05:[['走向遠門','走向近門'],[35,8,17]],
+  B07:[['進入安全梯','沿車道離開'],[22,31,20]],C01:[['走替代通道','朝煙中的出口走'],[18,42,24]],
+  C02:[['進入這座安全梯','進入這座安全梯'],[14,40,22]],C03:[['往同層替代路線','繼續往上'],[12,41,22]],
+  C04:[['走連通走廊','躲進浴室'],[20,36,22]]
+ };
+ for(const [id,[actions,penalty]] of Object.entries(decisions)){
+  for(const bad of [0,1])for(const roll of id==='C02'||id==='B04'?[.1,.9]:[.1]){
+   const random=Math.random;Math.random=()=>roll;start([id]);Math.random=random;
+   V=85;
+   const t=targets.find(o=>o.act===actions[bad]&&(id!=='C02'||(Math.sign(o.x)===badSide)===!!bad));
+   px=t.x;pz=t.z+1.825;
+   assert(clearPath([plans[id].spawn,[0,0],[px,0],[px,pz]]),id+' blocked approach '+t.act);
+   focus(t);interact();interact();
+   assert(state==='result'&&report.length===1&&report[0].ok===!bad&&report[0].delta.join()===(bad?penalty.join():'0,0,3'),id+' decision '+bad);
+  }
+ }
+ const balconyStart=()=>{start(['D01']);px=2.33;pz=.42;V=85;};
+ const step=()=>{
+  const enabled=targets.filter(t=>t.enabled()&&rigActions.some(row=>t.act.startsWith(row[3]+'　')));
+  assert(enabled.length===1&&enabled[0].act.startsWith(rigActions[evacStep][3]),'step order');
+  focus(enabled[0]);interact();interact();
+ };
+ balconyStart();
+ for(let i=0;i<5;i++){
+  step();assert(evacStep===i+1&&report.length===(i===4?1:0),'single descent step');
+ }
+ assert(state==='cinema'&&report[0]?.ok,'descent ending');updateShot(3900);
+ assert(state==='result'&&overlay.innerHTML.includes('逃生成功'),'descent result');
+ for(let i=0;i<5;i++){
+  balconyStart();for(let j=0;j<i;j++)step();frame(46100);
+  assert(state==='result'&&report.length===1&&report[0].timeout&&report[0].steps===i,'descent timeout '+i);
+ }
+ for(const injury of [34,35]){
+  start(['D01']);B=injury;px=-2.5;pz=.28;const climb=targets.find(t=>t.act==='直接攀爬');
+  focus(climb);interact();assert(!report.length&&confirmClimb,'climb must be confirmed');
+  focus(climb);interact();
+  assert(state==='result'&&B===injury+65&&overlay.innerHTML.includes(injury===34?'重傷脫出':'逃生失敗'),'injury threshold');
+ }
+ for(const side of [-1,1]){
+  start(['D02']);px=side*2.5;pz=.22;
+  focus(targets.find(t=>t.act==='穿過這道門'&&t.x*side>0));interact();
+  assert(state==='result'&&report.length===1&&!report[0].ok&&overlay.innerHTML.includes('開門遇險'),'fatal door');
+ }
+ start(['D02']);showMap();frame(31100);
+ assert(state==='cinema'&&!mapOpen&&report[0]?.ok&&B===0&&R===0,'rescue at zero');
+ updateShot(3900);assert(state==='result'&&overlay.innerHTML.includes('平安獲救'),'rescue completed');
  return errors;
 })()`,sandbox);
 assert.deepEqual([...result],[]);console.log('Scene geometry, all routes, target occlusion, maps, B02 closure and progressive atmosphere passed.');
+
+// Extreme deterministic draws cover both endings and every intermediate scene.
+// Keep actual selection, interaction, transitions and injury rules in the loop.
+sandbox.Math=Object.create(Math);
+sandbox.setTimeout=cb=>cb();
+const ev=script=>vm.runInContext(script,sandbox);
+ev('seen.clear();menu()');
+ev(`
+function check(v,k){if(!v)throw Error(current+' '+k+' at '+px+','+pz)}
+function choose(t,x=t?.x,z=t?.z+1.79){
+ check(t,'missing target');
+ px=x;pz=z;check(t.enabled(),'disabled');check(!blocked(px,pz),'colliding with geometry');
+ yaw=Math.atan2(t.x-px,pz-t.z);pitch=Math.atan2(t.y-1.65,Math.hypot(t.x-px,t.z-pz));
+ select();check(active===t,t.act+' failed');interact();
+}
+function takeRoute(){
+ const by=s=>targets.find(t=>t.act===s);
+ const decision={A05:'立即離開',A02:'進入安全梯',A03:'下樓',B01:'離開樓梯間',B04:'走向暢通出口',B05:'走向遠門',B07:'進入安全梯',C01:'走替代通道',C03:'往同層替代路線',C04:'走連通走廊'};
+ const id=current,goal=decision[id];
+ if(goal){choose(by(goal));return;}
+ const good=targets.find(t=>t.act&&t.act!=='查看逃生平面圖'&&badSide*t.x<0&&t.y>1.29&&t.y<1.85);
+ switch(id){
+  case 'A01':case 'B03':case 'C02':choose(good);break;
+  case 'A04':choose(good,-badSide*.68,0);break;
+  case 'B06':choose(good,-badSide*5.85,0);break;
+  case 'B02':
+   passed=true;choose(by('移除障礙物'),.38,-2.275);
+   check(closed,'door still open');
+   choose(targets.find(t=>t.x>4));break;
+  case 'D01':
+   for(let k=0;k<5;k++){
+    const t=targets.find(t=>t.act.startsWith(rigActions[k][3]+'　'));
+    choose(t,2.3,.34);check(evacStep===k+1,'step skipped');
+   }
+   break;
+  case 'D02':frame(31150);break;
+  default:throw Error('unexpected '+id);
+ }
+}
+`);
+for (const roll of [0,.999]){
+ sandbox.Math.random=()=>roll;
+ ev("$('all').onclick();if(state==='ready')$('begin').onclick();");
+ const path=Array.from(ev('run'));
+ console.log(path.join(' '));
+ assert.equal(new Set(path).size,10);
+ for(let i=0;i<10;i++){
+  const id=path[i];
+  assert.equal(ev('current'),id);assert.equal(ev('state'),'playing');
+  assert.equal(ev("remaining"),[30,30,30,25,25,25,25,20,20,id==='D01'?45:30][i]);
+  ev("takeRoute()");
+  assert(ev("report.at(-1).ok && !wardFailed && !B && !R"),id);
+  assert.equal(ev("report.length"),i+1);
+ }
+ assert.equal(ev("state"),"cinema");
+ ev("frame(2210);frame(3900);");
+ assert.equal(ev("state"),"result");
+ assert.equal(ev("report.length"),10);
+ assert.equal(ev("V"),path[9]==='D01'?30:27);
+ console.log(ev("overlay.innerHTML.match(/<h2>(.+?)<\\/h2>/)[1]"));
+ ev("$('again').onclick()");
+}
+assert.equal(ev("seen.size"),18);
+console.log('Both ten-stage routes passed and unlocked exactly 18 scenes.');
+sandbox.Math.random=()=>.999;
+ev("start([...challenge().slice(0,9),'D01']);for(let i=0;i<9;i++)if(current==='B05')choose(targets.find(t=>t.act==='走向近門'));else takeRoute();");
+assert.equal(ev('B'),35);ev("choose(targets.find(t=>t.act==='直接攀爬'));choose(targets.find(t=>t.act==='直接攀爬'));");
+assert(ev("state==='result'&&report.length===10&&B===100&&overlay.innerHTML.includes('逃生失敗')"));
+console.log('Carried a 35-point injury into D01 and checked fatal climb.');
+

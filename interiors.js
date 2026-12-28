@@ -10,6 +10,7 @@ const finishes={
  B03:[[.754,.782,.735],[.249,.374,.408],[.433,.486,.494],[.15,.249,.258]]
 };
 function acrossHall(id,x,z){
+ if(layouts[id])return z===0;
  if(id==='B06'||id==='A04')return x!==0;
  if(id==='B02')return z===-1.6||z===-1.5;
  if(id==='B03')return z===-5.5||z===1.5;
@@ -300,6 +301,7 @@ function dressInterior(id,plan){
  const [x,z]=plan.map;
  emergencyHeads(x,z+.029);
  detector(.518,plan.spawn[1]-.919);
+ if(layouts[id])return chapterShell(id,plan);
  ({A05:homeTrim,A01:hotelTrim,A02:elevatorTrim,A04:forkTrim,B02:plantRoom,B03:clinicTrim})[id]();
 }
 function finishDoor(x,z,steel){

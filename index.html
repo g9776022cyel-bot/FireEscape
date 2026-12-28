@@ -32,7 +32,33 @@
 #ward-menu{background:#101b19a8;border-color:#cce1d559}
 #ward-start:hover{background:#fbfff7}
 @media(max-width:640px){.ward-intro section{align-items:flex-start;flex-direction:column}.ward-intro nav{width:100%}#ward-start{flex:1}.ward-intro h1{font-size:clamp(26px,8vw,38px)}#overlay.ward-intro{background:linear-gradient(to top,#040b0bf7,transparent 56%);padding-bottom:max(7vh,env(safe-area-inset-bottom))}}
-</style></head><body><canvas id="view"></canvas><div id="fade"></div><div id="hud"><div id="voice-caption"></div><div id="top"><button id="guide-audio" hidden>語音開啟</button><div class="timer"><div id="time">00:30</div><div id="stage"></div></div><button id="pause">Ⅱ</button></div><div id="cross"></div><div id="thought"></div><button id="act"></button><div id="move" class="stick"><div></div><span>移動</span></div></div><div id="map-detail"><canvas id="map-copy" width="1080" height="720"></canvas><button id="map-close">收起平面圖</button></div><div id="overlay"></div><div id="rotate">建議將手機轉為橫向</div><script src="./exit-lights.js?v=0.0.10"></script><script src="./scenes.js?v=0.0.10"></script><script src="./ward-model.js?v=0.0.10"></script><script src="./interiors.js?v=0.0.10"></script><script src="./ward-light.js?v=0.0.10"></script><script>'use strict';
+/* The lobby scrolls as one surface on short landscape screens. */
+#overlay .lobby{width:min(728px,100%);background:linear-gradient(128deg,#0d1918f5,#0d1415e6);border:1px solid #52635b88;padding:clamp(16px,3vmin,28px)}
+.lobby h1{font-size:clamp(26px,4vmin,44px);letter-spacing:.15em;margin:8px 0 14px}
+.lobby .eyebrow{color:#aed8c4;font-size:10px;letter-spacing:.18em}
+.lobby #levels{display:block;margin:0 0 13px}
+#levels #all,.chapter-title{display:flex;justify-content:space-between;align-items:center}
+#levels #all{width:100%;font-size:17px;letter-spacing:.08em;border:none;background:#c0e9d9;color:#102a23;padding:12px 17px}
+#levels #all span{color:#2d5e4f;font-weight:600}
+#levels #all:hover{background:#dcfff3}
+.chapter-title{margin:16px 0 7px;font-size:14px;color:#efeee5;letter-spacing:.1em}
+.chapter-title b{font-weight:500;color:#aed8c4;font-size:12px}
+.pool{display:grid;grid-template-columns:40px repeat(3,minmax(0,1fr));gap:5px 7px;padding:6px 0;border-top:1px solid #96a89d33}
+.pool>div{grid-row:1/4;align-self:start;margin-top:9px;color:#afc7bc;font-size:12px}
+#levels .pool button{display:flex;align-items:center;text-align:left;border:0;padding:9px 7px;font-size:13px;font-weight:500;background:#283532a1;min-height:39px}
+#levels .pool span{font:12px monospace;color:#a3b0aa;margin-right:.7em}
+#levels .visited span{color:#87efc2}
+#levels .pool button:hover{background:#36564a}
+@media(max-width:600px){.pool{grid-template-columns:repeat(2,minmax(0,1fr))}.pool>div{display:none}#levels .pool button{font-size:12px}}
+#task,#story{position:absolute;left:50%;transform:translateX(-50%);color:#f3eeda;font-size:clamp(12px,2.5vh,17px);text-shadow:0 1px 3px black;letter-spacing:.05em;pointer-events:none}
+#task{top:max(75px,15%);white-space:nowrap;background:#131b1bdd;padding:7px 14px;border-bottom:2px solid #edb361}
+#task:empty,#story{display:none}
+#story{bottom:15%;width:94%;text-align:center;font-size:clamp(18px,4vh,30px)}
+#retry{background:#c0e9d9;color:#142623}
+#again,#retry{padding:10px 14px}
+.report{max-height:38dvh}
+@media(max-height:460px){#thought{top:55%;line-height:1.25}#act{padding:9px 11px;bottom:6%}#task{top:21%}}
+</style></head><body><canvas id="view"></canvas><div id="fade"></div><div id="story"></div><div id="hud"><div id="task"></div><div id="voice-caption"></div><div id="top"><button id="guide-audio" hidden>語音開啟</button><div class="timer"><div id="time">00:30</div><div id="stage"></div></div><button id="pause">Ⅱ</button></div><div id="cross"></div><div id="thought"></div><button id="act"></button><div id="move" class="stick"><div></div><span>移動</span></div></div><div id="map-detail"><canvas id="map-copy" width="1080" height="720"></canvas><button id="map-close">收起平面圖</button></div><div id="overlay"></div><div id="rotate">建議將手機轉為橫向</div><script src="./exit-lights.js?v=0.0.11"></script><script src="./scenes.js?v=0.0.11"></script><script src="./ward-model.js?v=0.0.11"></script><script src="./interiors.js?v=0.0.11"></script><script src="./chapters.js?v=0.0.11"></script><script src="./ward-light.js?v=0.0.11"></script><script>'use strict';
 // Scene units are metres. The WebGL fallback also displays the evacuation plans.
 const $=id=>document.getElementById(id), canvas=$('view'), gl=canvas.getContext('webgl',{antialias:true,alpha:false});
 const overlay=$('overlay');
@@ -134,10 +160,10 @@ function buildMap(plan,id){
   }
  }
  for(const [i,[x,z]] of plan.doors.entries()){
-  const label=({A01:'門 '+(301+i),B03:'門 '+(301+i),A02:'安全梯'})[id]||'出口';
+  const label=plan.doorNames?.[i]||({A01:'門 '+(301+i),B03:'門 '+(301+i),A02:'安全梯'})[id]||'出口';
   const side=id==='A04'||id==='B06',sx=tx(x),sy=tz(z);
-  g.fillStyle=green;g.fillRect(sx-(side?4:14),sy-(side?14:4),side?8:28,side?28:8);
-  text(label,side?sx-Math.sign(x)*31:sx,side?sy-21:tz(low(2))-16,15,pine,'center');
+  g.fillStyle=landmarks[id]===i?'#72807e':green;g.fillRect(sx-(side?4:14),sy-(side?14:4),side?8:28,side?28:8);
+  text(label,side?sx-Math.sign(x)*31:sx,side?sy-21:sy-22,15,landmarks[id]===i?'#45504f':pine,'center');
  }
  for(const [x,z,label] of plan.labels||[])text(label,tx(x),tz(z)+14,17,ink,'center');
  if(id==='B02'){
@@ -161,8 +187,9 @@ $('guide-audio').onclick=toggleGuide;
 function room(id){
  stopGuide();guideSpeaker=null;resetPrints();objects=[];walls=[];targets=[];puffs=[];fixtures=[];floorMap=null;
  const plan=plans[id];
- for(const [a,b,c,d] of plan.rects){box((a+b)/2,-.1,(c+d)/2,b-a,.2,d-c,colors.floor,1);box((a+b)/2,3.05,(c+d)/2,b-a,.1,d-c,colors.ceil,6);}
+ for(const [a,b,c,d] of plan.rects){if(!stairVoid(id,(a+b)/2,(c+d)/2))box((a+b)/2,-.1,(c+d)/2,b-a,.2,d-c,colors.floor,1);box((a+b)/2,3.05,(c+d)/2,b-a,.1,d-c,colors.ceil,6);}
  for(const w of boundaries(plan.rects)){
+  if(id==='D01'&&w.axis==='z'&&w.v===-2){corridorWall({...w,a:-1,b:1});continue;}
   if(id==='A02'&&w.axis==='z'&&w.v===-4.5){
    corridorWall({...w,b:3.3});corridorWall({...w,a:4.7});
    box(4,2.62,-4.5,1.4,.76,.18,colors.wall,0,true);
@@ -176,7 +203,8 @@ function room(id){
  if(id!=='B06')dressInterior(id,plan);
 }
 function atmosphere(t){
- const p=plans[current],progress=Math.max(0,Math.min(1,1-remaining/levels[current].time)),severity=Math.min(.92,p.severity+idx*.045+progress*.10);
+ const p=plans[current],progress=Math.max(0,Math.min(1,1-remaining/timeLimit(current))),severity=Math.min(.87,p.severity+idx*.035+progress*.095);
+ const clear=['A03','D01','D02'].includes(current);
  const powers=fixtures.map((f,i)=>{
    const base=1-severity*.68;
    if(severity<.22)return base;
@@ -188,7 +216,7 @@ function atmosphere(t){
    if(severity>.75&&i%4===3)factor=Math.min(factor,.12);
    return base*factor;
  });
- return {severity,powers,ambient:.29-severity*.23,layerBase:3-(.12+severity*1.13),layerDensity:.35+severity*.86,haze:.014+severity*.029};
+ return {severity,powers,ambient:.29-severity*.23,layerBase:clear?4:3-(.12+severity*1.13),layerDensity:clear?0:.35+severity*.86,haze:clear?.006:.014+severity*.029};
 }
 function target(x,y,z,r,txt,act,fn,enabled=()=>true){targets.push({x,y,z,r,txt,act,fn,enabled});}
 function door(x,z,bad,insulated=false,interactive=true){let material=insulated?colors.metal:colors.wood;box(x,1.2,z,1.63,2.42,.17,colors.frame,2);box(x,1.13,z+.10,1.45,2.24,.10,material,insulated?2:5,true);for(let dx of [-.755,.755])box(x+dx,1.16,z+.16,.055,2.33,.08,colors.frame,2);box(x,2.33,z+.16,1.57,.07,.08,colors.frame,2);box(x,0.055,z+.17,1.42,.08,.025,[.38,.40,.37],2);for(let y of [.34,1.85])box(x-.67,y,z+.18,.055,.13,.035,[.58,.59,.54],2);if(insulated){box(x-.38,2.10,z+.19,.28,.095,.10,[.50,.52,.49],2);box(x-.19,2.17,z+.22,.36,.025,.035,[.54,.56,.52],2)}else{for(let dx of [-.48,.48])box(x+dx,1.36,z+.159,.018,1.42,.018,[.34,.22,.14],5);for(let y of [.65,2.07])box(x,y,z+.159,.97,.018,.018,[.34,.22,.14],5)}box(x+.52,1.05,z+.18,.15,.052,.075,colors.brass,2);box(x+.53,1.05,z+.165,.07,.15,.026,colors.black,2);box(x,2.265,z+.17,1.40,.025,.02,colors.black,2);finishDoor(x,z,insulated);if(!interactive)return;const go=()=>complete(!bad,bad?(insulated?[10,34,20]:[28,16,18]):[0,0,3]);target(x+.52,1.05,z+.23,.18,bad&&!insulated?'溫溫的。':'門把摸起來不燙。','穿過這道門',go);target(x,1.48,z+.18,.50,bad&&!insulated?'摸起來有點熱。':'摸起來不熱。','穿過這道門',go);target(x,2.28,z+.20,.27,bad?(insulated?'好像有一點煙滲進來……':'有煙滲入。'):'沒有煙。','穿過這道門',go);if(bad)for(let i=0;i<(insulated?12:32);i++)puffs.push({x:x-.65+Math.random()*1.3,y:2.29,z:z+.21,seed:Math.random(),size:insulated?.075:.15});}
@@ -197,10 +225,13 @@ let run=[],idx=0,state='menu',B=0,R=0,V=0,remaining=0,report=[],seen=new Set(),n
 try{seen=new Set(JSON.parse(localStorage.getItem('fireEscapeSeen')||'[]'))}catch(e){}
 function addSeen(id){if(!seen.has(id)){seen.add(id);newCount++;try{localStorage.setItem('fireEscapeSeen',JSON.stringify([...seen]))}catch(e){}}}
 function setup(id,preview=false){
- resetControls();hideMap();current=id;room(id);[px,pz]=plans[id].spawn;yaw=0;pitch=0;passed=closed=false;blocker=shut=null;independent='';noteUntil=0;active=null;remaining=levels[id].time;if(!preview)addSeen(id);
+ resetControls();hideMap();current=id;badSide=(id==='B04'||id==='C02'||id==='D02')?(Math.random()<.5?-1:1):0;
+ localHazard=rescueKit=cinema=null;confirmClimb=false;rigParts=[];evacStep=0;$('task').textContent='';
+ room(id);[px,pz]=plans[id].spawn;yaw=0;pitch=0;passed=closed=false;blocker=shut=null;independent='';noteUntil=0;active=null;remaining=preview?levels[id].time:timeLimit(id);if(!preview)addSeen(id);
  $('thought').textContent='';$('act').style.display='none';
  $('guide-audio').hidden=id!=='B06';
- if(id==='B06'){wardJunction();if(!preview)loadGuide();}
+ if(layouts[id])chapter(id);
+ else if(id==='B06'){wardJunction();if(!preview)loadGuide();}
  else if(id==='A05')home();
  else if(id==='A02')liftLobby();
  else if(id==='A04')smokeFork();
@@ -217,21 +248,22 @@ function setup(id,preview=false){
   target(0,1.3,.13,.65,'門被障礙物卡住，關不上。','穿過這道門',()=>{independent='往前走，穿過門框。';noteUntil=performance.now()+1000;},()=>!passed&&pz>0);
   const [x,end]=plans[id].doors[0];box(x,1.17,end,1.75,2.34,.13,colors.metal,2,true);finishSafetyDoor(x,end);exitFixture(x,-6.91);target(x,1.32,end+.11,.8,'下一道安全門。','穿過這道門',()=>complete(closed,closed?[0,0,3]:[0,22,15]),()=>passed);
  }
- $('stage').textContent=`測試 ${idx+1} / ${run.length} · ${id}`;hud();
+ $('stage').textContent=`${run.length===10?'挑戰':'練習'} ${idx+1} / ${run.length} · ${id}`;hud();
 }
 function menu(){
-
  stopGuide();
  hideMap();resetControls();state='menu';$('hud').style.display='none';overlay.style.display='flex';
- const names={A05:'住家門廳',A01:'兩扇門的溫度',A02:'電梯還亮著',A04:'煙從轉角湧出',B02:'身後的防火門',B03:'同樣冰冷的門把'};
- overlay.innerHTML=`<div class="panel lobby"><div class="eyebrow">NIWEI　/　測試版 0.0.10</div>
+ overlay.scrollTop=0;
+ const entry=id=>'<button data-id="'+id+'" class="'+(seen.has(id)?'visited':'')+'"><span>'+id+'</span>'+levels[id].name+'</button>';
+ const groups=[['A05',...pools[0]],...pools.slice(1)];
+ overlay.innerHTML=`<div class="panel lobby"><div class="eyebrow">NIWEI　 /　 FIRE ESCAPE　 ·　 v0.0.11</div>
   <h1>第十道出口</h1>
-  <div id="levels"><button id="all">開始六關挑戰　→</button>
-  ${testRoute.map(id=>`<button data-id="${id}"><span>${id}</span>${names[id]}</button>`).join('')}
-  <button class="preview" data-id="B06"><span>B06</span>會說話的出口　·　聲光引導</button></div>
-  <small>左搖桿移動，滑動畫面轉頭，準星對準後按下互動鍵。<br>電腦可用 WASD 移動、滑鼠拖曳轉頭、E 互動。</small>
-  <small id="asset-status">即時光影 · 7 個場景</small></div>`;
- $('all').onclick=()=>prepareRun([...testRoute]);
+  <div id="levels"><button id="all">開始十關挑戰 <span>隨機路線　→</span></button>
+  <div class="chapter-title">單關練習 <b>已蒐集　${seen.size} / 18</b></div>
+  ${groups.map((group,i)=>'<div class="pool"><div>'+['初級','中級','進階','終局'][i]+'</div>'+group.map(entry).join('')+'</div>').join('')}</div>
+  <small>左下移動，滑動畫面轉頭。靠近目標，準星對準後互動。</small>
+  <small id="asset-status"></small></div>`;
+ $('all').onclick=()=>prepareRun(challenge());
  overlay.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>prepareRun([b.dataset.id]));
  updateAssetStatus();
 }
@@ -276,9 +308,19 @@ function complete(ok,delta,chosen){
  stopGuide();
  const pick=chosen||(current==='B02'?(ok?'移除障礙物後離開':'未關門就離開'):(ok?'通過未見異常的門':'通過有異常的門'));
  B=Math.min(100,B+delta[0]);R=Math.min(100,R+delta[1]);V=Math.min(85,V+delta[2]);
- report.push({id:current,ok,delta,pick});
+ report.push({id:current,ok,delta,pick,steps:evacStep});
+ if(current==='D02'){
+  if(ok)endingShot('消防救援・平安獲救',true);
+  else finish('開門遇險・逃生失敗');
+  return;
+ }
  if(B>=100||R>=100){finish('傷害過重・逃生失敗');return}
- if(++idx>=run.length){finish(run.length===1?'單關測試完成':'六關挑戰完成');return}
+ if(current==='D01'){
+  if(ok)endingShot('緩降脫出・逃生成功',false);
+  else finish('重傷脫出');
+  return;
+ }
+ if(++idx>=run.length){finish(run.length===1?'單關練習完成':'挑戰完成');return}
  resetControls();state='transition';$('act').style.display='none';$('thought').textContent='';
  $('fade').style.background=ok?'#0b1411':current==='A02'?'#020403':current==='A04'?'#1d2021':'#8c4228';
  $('fade').style.opacity=ok?'.46':'.91';
@@ -287,15 +329,17 @@ function complete(ok,delta,chosen){
 function finish(title){
  stopGuide();
  hideMap();resetControls();state='result';$('hud').style.display='none';$('fade').style.opacity='0';overlay.style.display='flex';
- overlay.innerHTML=`<div class="panel"><div class="eyebrow">逃生紀錄</div><h2>${title}</h2>
+ overlay.scrollTop=0;overlay.innerHTML=`<div class="panel"><div class="eyebrow">逃生紀錄</div><h2>${title}</h2>
  <p>正確 ${report.filter(r=>r.ok).length} / ${report.length}　已蒐集 ${seen.size} / 18　新增 ${newCount}</p>
  <small>身體　${B===0?'無明顯受傷':B<35?'輕度受傷':B<70?'行動受限':'重度受傷'}　呼吸　${R===0?'平穩':R<35?'急促':R<70?'呼吸困難':'嚴重呼吸困難'}</small>
- <div class="report">${report.map(r=>`<div class="entry"><b class="${r.ok?'ok':'bad'}">${r.id} ${levels[r.id].name}　${r.timeout?'逾時':r.ok?'正確':'錯誤'}</b><br>你的選擇　${r.pick||'未作決策'}<br>${levels[r.id].reason}</div>`).join('')}</div>
- <p><button id="again">返回測試選單</button></p><small>目前開放 7 個場景。遊戲倒數與傷害無法推算真實火場的生存時間。</small></div>`;
+ <div class="report">${report.map(r=>`<div class="entry"><b class="${r.ok?'ok':'bad'}">${r.id} ${levels[r.id].name}　${r.timeout?'逾時':r.ok?'正確':'錯誤'}</b><br>你的選擇　${r.pick||'未作決策'}${r.id==='D01'?'　緩降機 '+r.steps+' / 5':''}<br>${levels[r.id].reason}</div>`).join('')}</div>
+ <p><button id="retry">${run.length===10?'再抽一次':'重玩這一關'}</button> <button id="again">返回選單</button></p><small>遊戲倒數與傷害無法推算真實火場的生存時間。</small></div>`;
  $('again').onclick=menu;
+ $('retry').onclick=()=>start(run.length===10?challenge():[current]);
 }
 function hud(){const q=Math.max(0,Math.min(1,B/100));const rgb=(a,b)=>a.map((x,i)=>Math.round(x+(b[i]-x)*q)).join(",");const st=$('move').style;st.setProperty("--inj-rim",`rgba(${rgb([225,233,232],[255,48,35])},${.31+.56*q})`);st.setProperty("--inj-base",`rgba(${rgb([20,26,25],[112,10,8])},${.21+.38*q})`);st.setProperty("--inj-knob",`rgba(${rgb([227,235,228],[235,32,22])},${.15+.63*q})`);st.setProperty("--inj-edge",`rgba(${rgb([219,231,229],[255,80,63])},${.51+.44*q})`);st.setProperty("--inj-glow",`rgba(255,44,25,${.45*q})`);$('time').textContent='00:'+String(Math.max(0,Math.ceil(remaining))).padStart(2,'0');$('time').style.color=remaining<8?'#f2a282':'#e5e9de';canvas.style.filter=`blur(${V*.025}px)`;}
 function blocked(x,z){
+ if(decisionEdge(current,x,z))return true;
  // A04 choices are made on the safe side of the smoke.
  if(current==='A04'&&Math.abs(x)>1.94)return true;
  const r=.26;return walls.some(o=>o.visible&&o.y+o.h/2>.3&&o.y-o.h/2<1.65&&Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r)}
@@ -311,13 +355,15 @@ function targetVisible(t){
  }
  return true;
 }
-function select(){if(mapOpen){active=null;return;}let d=direction(),best=null,score=Infinity;for(const t of targets){if(!t.enabled()||!targetVisible(t))continue;let q=[t.x-px,t.y-1.65,t.z-pz],len=Math.hypot(...q);if(len>2.5||len<.02)continue;let proj=q.reduce((a,x,i)=>a+x*d[i],0);if(proj<=0)continue;let off=Math.sqrt(Math.max(0,len*len-proj*proj)),allow=t.r*(1-V*.006);if(off<=allow){let s=off/allow+len*.04;if(s<score){best=t;score=s}}}active=best;$('thought').textContent=performance.now()<noteUntil?independent:best?best.txt:current==='A04'&&Math.abs(px)>1.75?'轉頭看向走廊，再決定方向。':'';$('act').textContent=best?best.act:'';$('act').style.display=best&&best.act?'block':'none';}
+function select(){if(mapOpen){active=null;return;}let d=direction(),best=null,score=Infinity;for(const t of targets){if(!t.enabled()||!targetVisible(t))continue;let q=[t.x-px,t.y-1.65,t.z-pz],len=Math.hypot(...q);if(len>2.5||len<.02)continue;let proj=q.reduce((a,x,i)=>a+x*d[i],0);if(proj<=0)continue;let off=Math.sqrt(Math.max(0,len*len-proj*proj)),allow=t.r*(1-V*.006);if(off<=allow){let s=off/allow+len*.04;if(s<score){best=t;score=s}}}active=best;
+ if(confirmClimb&&(best?.act!=='直接攀爬'||performance.now()>=noteUntil))confirmClimb=false;
+ $('thought').textContent=performance.now()<noteUntil?independent:best?best.txt:current==='A04'&&Math.abs(px)>1.75?'轉頭看向走廊，再決定方向。':'';$('act').textContent=confirmClimb?'確定直接攀爬':best?best.act:'';$('act').style.display=best&&best.act?'block':'none';}
 function interact(){
  if(state!=='playing'||mapOpen||!active||remaining<=(performance.now()-last)/1000)return;
  const t=active;select();if(t!==active)return;
  active=null;$('act').style.display='none';t.fn();
 }
-$('act').onclick=interact;$('pause').onclick=()=>{if(state!=='playing')return;hideMap();resetControls();stopGuide();state='paused';overlay.style.display='flex';overlay.innerHTML='<div class="panel"><h2>測試暫停</h2><button id="resume">繼續</button> <button id="quit">返回選單</button></div>';$('resume').onclick=()=>{state='playing';overlay.style.display='none';last=performance.now()};$('quit').onclick=menu;};window.addEventListener('keydown',e=>{if(mapOpen){if(e.code==='Escape'||e.code==='KeyE'&&!e.repeat)hideMap();e.preventDefault();return;}keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)interact();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);// Each control owns a separate pointer so two-finger play works without conflicts.
+$('act').onclick=interact;$('pause').onclick=()=>{if(state!=='playing')return;hideMap();resetControls();stopGuide();state='paused';overlay.style.display='flex';overlay.innerHTML='<div class="panel"><h2>暫停</h2><button id="resume">繼續</button> <button id="quit">返回選單</button></div>';$('resume').onclick=()=>{state='playing';overlay.style.display='none';last=performance.now()};$('quit').onclick=menu;};window.addEventListener('keydown',e=>{if(mapOpen){if(e.code==='Escape'||e.code==='KeyE'&&!e.repeat)hideMap();e.preventDefault();return;}keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)interact();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);// Each control owns a separate pointer so two-finger play works without conflicts.
 function movementStick(el){
  let pid=null;
  function update(e){const r=el.getBoundingClientRect(),rad=r.width*.36;let x=(e.clientX-r.left-r.width/2)/rad,y=(e.clientY-r.top-r.height/2)/rad,l=Math.hypot(x,y);if(l>1){x/=l;y/=l}el.firstElementChild.style.transform=`translate(${x*rad}px,${y*rad}px)`;move=[x,y];}
@@ -332,7 +378,7 @@ let lookDrag=null;
 function resetLook(){const id=lookDrag?.id;lookDrag=null;if(id!==undefined&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}
 function resetControls(){keys={};resetMove();resetLook();}
 window.addEventListener('blur',resetControls);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){resetControls();stopGuide();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='playing')$('pause').onclick();else{resetControls();stopGuide();}}});
 // The transparent input canvas covers the full viewport. HUD controls alone receive their own events.
 canvas.addEventListener('pointerdown',e=>{if(state!=='playing'||mapOpen||lookDrag||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();lookDrag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointermove',e=>{if(!lookDrag||e.pointerId!==lookDrag.id||state!=='playing')return;const sensitivity=e.pointerType==='touch'?.006:.005;yaw+=(e.clientX-lookDrag.x)*sensitivity;pitch=Math.max(-1.25,Math.min(1.25,pitch-(e.clientY-lookDrag.y)*sensitivity));lookDrag.x=e.clientX;lookDrag.y=e.clientY;});
@@ -373,7 +419,7 @@ function drawPrint(p,bindOnly=false){
  }else gl.bindTexture(gl.TEXTURE_2D,tex);
  if(!bindOnly){const gain=p.gain??1;draw(p.vertices,[gain,gain,gain],8);}
 }
-function renderLegacy(t,env){gl.useProgram(prog);let w=Math.max(1,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.5))),h=Math.max(1,Math.round(canvas.clientHeight*Math.min(devicePixelRatio,1.5)));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(.13,.15,.13,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let shake=cameraShake(t);let m=mult(perspective(1.12,w/h,.05,35),view(px,1.65,pz,yaw+shake,pitch+shake));gl.uniformMatrix4fv(U.vp,false,m);gl.uniform3f(U.eye,px,1.65,pz);gl.uniform1f(U.t,t);gl.uniform1f(U.smoke,R/100);gl.uniform1f(U.layerBase,env.layerBase);gl.uniform1f(U.layerDensity,env.layerDensity);gl.uniform1f(U.ambient,env.ambient);const lightData=new Float32Array(32);fixtures.forEach((f,i)=>lightData.set([f.x,f.y,f.z,env.powers[i]*1.17],i*4));gl.uniform4fv(U['lights[0]'],lightData);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(an,3,gl.FLOAT,false,24,12);if(!printCache.size)drawPrint(floorMap,true);gl.enable(gl.CULL_FACE);for(let o of objects)if(o.visible){gl.uniform1f(U.fixturePower,o.lamp!==undefined?env.powers[o.lamp]:1);draw(o.verts,o.c,o.kind);}
+function renderLegacy(t,env){gl.useProgram(prog);let w=Math.max(1,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.5))),h=Math.max(1,Math.round(canvas.clientHeight*Math.min(devicePixelRatio,1.5)));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(.13,.15,.13,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let shake=cameraShake(t);let m=mult(perspective(1.12,w/h,.05,35),view(px,eyeHeight(),pz,yaw+shake,pitch+shake));gl.uniformMatrix4fv(U.vp,false,m);gl.uniform3f(U.eye,px,eyeHeight(),pz);gl.uniform1f(U.t,t);gl.uniform1f(U.smoke,R/100);gl.uniform1f(U.layerBase,env.layerBase);gl.uniform1f(U.layerDensity,env.layerDensity);gl.uniform1f(U.ambient,env.ambient);const lightData=new Float32Array(32);fixtures.forEach((f,i)=>lightData.set([f.x,f.y,f.z,env.powers[i]*1.17],i*4));gl.uniform4fv(U['lights[0]'],lightData);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(an,3,gl.FLOAT,false,24,12);if(!printCache.size)drawPrint(floorMap,true);gl.enable(gl.CULL_FACE);for(let o of objects)if(o.visible){gl.uniform1f(U.fixturePower,o.lamp!==undefined?env.powers[o.lamp]:1);draw(o.verts,o.c,o.kind);}
  gl.disable(gl.CULL_FACE);for(const p of posters)drawPrint(p);
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  if(current==='A04')for(let i=0;i<42;i++){
@@ -381,8 +427,8 @@ function renderLegacy(t,env){gl.useProgram(prog);let w=Math.max(1,Math.round(can
  }
  for(let o of [...puffs].sort((a,b)=>Math.hypot(b.x-px,b.z-pz)-Math.hypot(a.x-px,a.z-pz))){let q=(t*.24+o.seed)%1,sz=o.size*(2.2+q*4.4);draw(smokeQuad(o.x+Math.sin(q*4+o.seed)*.12,o.y+q*.32,o.z+q*.30,sz*1.5,sz),[.23,.23,.21],4)}gl.depthMask(true);gl.disable(gl.BLEND);}
 let visual=null,visualState='local';
-function updateAssetStatus(){const el=$('asset-status');if(!el)return;if(visualState==='local'){el.textContent='即時光影 · 7 個場景';return;}if(visual){const a=visual.status();el.textContent='Three.js PBR · Poly Haven '+a.loaded+'/9 貼圖'+(a.failed?'（'+a.failed+' 張未載入，使用備援）':'');}else el.textContent=visualState==='fallback'?'外部引擎未載入：目前使用 WebGL 備援':'正在初始化 Three.js PBR…';}
-async function initVisual(){try{const m=await import('./renderer.js?v=0.0.10');visual=await m.createVisual(canvas);visual.activate();visualState='ready';updateAssetStatus();}catch(e){visualState='fallback';console.warn('PBR renderer unavailable',e);updateAssetStatus();}}
+function updateAssetStatus(){const el=$('asset-status');if(!el)return;if(visualState==='local'){el.textContent='即時光影 · 18 個場景';return;}if(visual){const a=visual.status();el.textContent='Three.js PBR · Poly Haven '+a.loaded+'/9 貼圖'+(a.failed?'（'+a.failed+' 張未載入，使用備援）':'');}else el.textContent=visualState==='fallback'?'外部引擎未載入：目前使用 WebGL 備援':'正在初始化 Three.js PBR…';}
+async function initVisual(){try{const m=await import('./renderer.js?v=0.0.11');visual=await m.createVisual(canvas);visual.activate();visualState='ready';updateAssetStatus();}catch(e){visualState='fallback';console.warn('PBR renderer unavailable',e);updateAssetStatus();}}
 let wardDisplay=null,wardFailed=false;
 function render(t){
  if(guideSpeaker)updateGuide(t);
@@ -404,18 +450,18 @@ function render(t){
  }
  if(visualState==='local'){visualState='loading';void initVisual();}
  if(visual)visual.activate();
- if(visual){try{visual.render({objects,puffs,fixtures,posters,billow,doors:plans[current].doors,env,px,pz,yaw,pitch,shake:cameraShake(t),R,V,id:current,t});return;}catch(e){console.warn('PBR frame failed; using WebGL fallback',e);visual.dispose();visual=null;visualState='fallback';updateAssetStatus();}}renderLegacy(t,env);}
-function frame(now){let elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.05,elapsed);last=now;if(state==='playing'){remaining-=elapsed;if(!mapOpen){let turn=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.8*dt,tilt=((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*1.4*dt;yaw+=turn;pitch=Math.max(-1.25,Math.min(1.25,pitch+tilt));let mx=move[0]+(keys.KeyD?1:0)-(keys.KeyA?1:0),my=-move[1]+(keys.KeyW?1:0)-(keys.KeyS?1:0),len=Math.max(1,Math.hypot(mx,my));let speed=3*(1-.4*B/100)*dt;let dx=(Math.cos(yaw)*mx+Math.sin(yaw)*my)*speed/len,dz=(Math.sin(yaw)*mx-Math.cos(yaw)*my)*speed/len;if(!blocked(px+dx,pz))px+=dx;if(!blocked(px,pz+dz))pz+=dz;if(current==='B02'&&!passed&&pz<-.60){passed=true;independent='留著門好嗎？';noteUntil=now+2500}}if(remaining<=0){report.push({id:current,ok:false,timeout:true,delta:[0,0,0]});finish('錯失逃生時機')}else{select();hud()}}render(now/1000);requestAnimationFrame(frame)}
+ if(visual){try{visual.render({objects,puffs,fixtures,posters,billow,cameraY:eyeHeight(),doors:plans[current].doors,env,px,pz,yaw,pitch,shake:cameraShake(t),R,V,id:current,t});return;}catch(e){console.warn('PBR frame failed; using WebGL fallback',e);visual.dispose();visual=null;visualState='fallback';updateAssetStatus();}}renderLegacy(t,env);}
+function frame(now){let elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.05,elapsed);last=now;if(state==='cinema')updateShot(now);else if(state==='playing'){remaining-=elapsed;if(!mapOpen){let turn=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.8*dt,tilt=((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*1.4*dt;yaw+=turn;pitch=Math.max(-1.25,Math.min(1.25,pitch+tilt));let mx=move[0]+(keys.KeyD?1:0)-(keys.KeyA?1:0),my=-move[1]+(keys.KeyW?1:0)-(keys.KeyS?1:0),len=Math.max(1,Math.hypot(mx,my));let speed=3*(1-.4*B/100)*dt;let dx=(Math.cos(yaw)*mx+Math.sin(yaw)*my)*speed/len,dz=(Math.sin(yaw)*mx-Math.cos(yaw)*my)*speed/len;if(!blocked(px+dx,pz))px+=dx;if(!blocked(px,pz+dz))pz+=dz;if(current==='B02'&&!passed&&pz<-.60){passed=true;independent='留著門好嗎？';noteUntil=now+2500}}if(remaining<=0){remaining=0;if(current==='D02')complete(true,[0,0,0],'留在房內，關門待援');else{report.push({id:current,ok:false,timeout:true,delta:[0,0,0],steps:evacStep});finish('錯失逃生時機')}}else{select();hud()}}render(now/1000);requestAnimationFrame(frame)}
 function scenePreview(id){
  state='preview';setup(id,true);
  overlay.classList.add('ward-intro');
- const hint=id==='B06'?'從兩扇安全門中選一扇離開。':'找出安全的逃生路線。';
+ const hint=id==='D01'?'在陽台尋找可用的逃生設備。':id==='D02'?'兩門已關，已向 119 通報位置。':id==='B06'?'從兩扇安全門中選一扇離開。':'找出安全的逃生路線。';
  overlay.innerHTML=`<section><div><div class="mark">第十道出口　/　${id}</div><h1>${levels[id].name}</h1><small>${levels[id].time} 秒內，${hint}<br>左搖桿移動，滑動畫面轉頭。建議開啟聲音。</small></div><nav><button id="ward-menu">主選單</button><button id="ward-start">開始試玩　→</button></nav></section>`;
  $('ward-start').onclick=()=>{overlay.classList.remove('ward-intro');start([id]);};
  $('ward-menu').onclick=()=>{overlay.classList.remove('ward-intro');menu();};
 }
 const requested=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scene');
-if([...testRoute,'B06'].includes(requested)){
+if(allScenes.includes(requested)){
  scenePreview(requested);render(performance.now()/1000);
 }else{
  setup('A05',true);menu();
